@@ -480,12 +480,12 @@
       "basis": "installed",
       "status": "recorded"
     },
-    "pyyaml==6.0.3": {
-      "version": "6.0.3",
+    "pyyaml==6.0.4": {
+      "version": "6.0.4",
       "scope": "runtime",
       "license": "MIT",
       "source": "https://pyyaml.org/",
-      "basis": "installed",
+      "basis": "pypi-version-metadata",
       "status": "recorded"
     },
     "referencing==0.37.0": {
