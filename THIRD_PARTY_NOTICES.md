@@ -92,7 +92,7 @@ optional extra; `dev` only for development and documentation.
 | python-dateutil | 2.9.0.post0 | extra:docs | Dual License | needs review | https://github.com/dateutil/dateutil |
 | pytz | 2026.1.post1 | extra:krx | MIT | recorded | http://pythonhosted.org/pytz |
 | pyyaml-env-tag | 1.1 | extra:docs | MIT | recorded | https://github.com/waylan/pyyaml-env-tag |
-| pyyaml | 6.0.3 | runtime | MIT | recorded | https://pyyaml.org/ |
+| pyyaml | 6.0.4 | runtime | MIT | recorded | https://pyyaml.org/ |
 | referencing | 0.37.0 | dev | MIT | recorded | https://github.com/python-jsonschema/referencing |
 | requests | 2.33.1 | extra:docs | Apache-2.0 | recorded | https://github.com/psf/requests |
 | rpds-py | 0.30.0 | dev | MIT | recorded | https://github.com/crate-py/rpds |
