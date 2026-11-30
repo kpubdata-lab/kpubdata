@@ -272,12 +272,12 @@
       "basis": "installed",
       "status": "recorded"
     },
-    "mkdocs-material==9.8.1": {
-      "version": "9.8.1",
+    "mkdocs-material==9.8.2": {
+      "version": "9.8.2",
       "scope": "extra:docs",
       "license": "MIT",
       "source": "https://github.com/squidfunk/mkdocs-material",
-      "basis": "other-version",
+      "basis": "pypi-version-metadata",
       "status": "recorded"
     },
     "mkdocs==1.6.1": {
