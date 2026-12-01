@@ -1679,7 +1679,7 @@ wheels = [
 
 [[package]]
 name = "pykrx"
-version = "1.2.9"
+version = "1.2.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deprecated" },
@@ -1689,9 +1689,9 @@ dependencies = [
     { name = "pandas" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4a/11/498e4dceb0296a7ffaf3d018f9c0d0abdcfcba145404edce9cd5f3489b26/pykrx-1.2.9.tar.gz", hash = "sha256:b286e91966e68d024552556e225982832668be5e1bbb2ed9dc0f830ba185cd39", size = 5807499, upload-time = "2026-09-19T07:26:51.358Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/ad/c585d40091b3ddbbe7ea9ac6475d43d12dfa53b38eb472e455a83a88e699/pykrx-1.2.10.tar.gz", hash = "sha256:68844edbe01a52a145710ccba60159422864c0ccfcceab737a1ef505a0be7397", size = 5855627, upload-time = "2026-11-27T09:21:34.571Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/87/c54da498f80f0839ec7b4145119b2d395600542d1301f626716538356e93/pykrx-1.2.9-py3-none-any.whl", hash = "sha256:e768a64830d21dee46b1a5dd3e9e33112c390d65dbdf931a6bb89ac5a7bea8ea", size = 2198034, upload-time = "2026-09-19T07:26:49.027Z" },
+    { url = "https://files.pythonhosted.org/packages/84/4d/e17389a009fd72ffecf101747a2c24e46cc66331056772363b08ad2665f2/pykrx-1.2.10-py3-none-any.whl", hash = "sha256:5cb5d42f5b8f643afae0622280aac39dc82f0c6e5b111d2ea7b319acd4b40fb7", size = 2198154, upload-time = "2026-11-27T09:21:33.198Z" },
 ]
 
 [[package]]
