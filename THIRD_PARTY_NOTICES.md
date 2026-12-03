@@ -52,7 +52,7 @@ optional extra; `dev` only for development and documentation.
 | ghp-import | 2.1.0 | extra:docs | Apache Software License | recorded | https://github.com/c-w/ghp-import |
 | h11 | 0.16.0 | runtime | MIT | recorded | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | runtime | BSD-3-Clause | recorded | https://www.encode.io/httpcore/ |
-| httpx | 0.28.1 | runtime | BSD-3-Clause | recorded | https://github.com/encode/httpx |
+| httpx | 0.29.0 | runtime | BSD-3-Clause | recorded | https://github.com/encode/httpx |
 | idna | 3.20 | runtime | BSD-3-Clause | recorded | https://github.com/kjd/idna |
 | iniconfig | 2.3.0 | dev | MIT | recorded | https://github.com/pytest-dev/iniconfig |
 | jinja2 | 3.1.6 | extra:docs | BSD License | recorded | https://github.com/pallets/jinja/ |
