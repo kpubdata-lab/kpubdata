@@ -221,8 +221,14 @@ def _existing_drift_issue(dataset: str) -> int | None:
     # Both reporters share a parser for current and historical titles (#896).
     out = _gh(
         [
-            "issue", "list", "--search", f'"{dataset}" is:open in:title',
-            "--limit", "1000", "--json", "number,title",
+            "issue",
+            "list",
+            "--search",
+            f'"{dataset}" is:open in:title',
+            "--limit",
+            "1000",
+            "--json",
+            "number,title",
         ]
     )
     issues = _json(out, "이슈 검색")
