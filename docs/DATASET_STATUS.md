@@ -84,11 +84,23 @@ Simple, co-located with the data it describes, and inspectable without GitHub AP
 ]
 ```
 
-### Drift Issue Title convention
+### Automated live API issue title convention
+
+Use an actionable English title with the exact dataset ID:
+
 ```
-[drift] <dataset_id>: <from_status> → <to_status> (<classification>)
+fix(<dataset_id>): <investigation or verification action>
 ```
-Example: `[drift] datago.apt_trade: live_verified → broken (SCHEMA_CHANGED)`
+
+Examples: `fix(datago.apt_trade): investigate API response schema change` and
+`fix(datago.apt_rent): investigate repeated live API failures`.
+Keep the status transition, classification, streak and observations in the body;
+`UNKNOWN` is not proof of an outage or schema change. Both reporters and the
+monthly report share the title parser in `src/kpubdata/core/_issue_titles.py`.
+Historical `[drift] <dataset_id>: ...` titles remain readable, never newly emitted.
+The open-issue lookup matches the complete dataset ID, not a substring.
+Migrate open legacy titles only after the compatibility change reaches `main`;
+leave closed issues and historical reports intact.
 
 Labels: `type:bug`, plus `severity:major` for `broken`, `severity:minor` for `unstable`. No `epic:*` label: the SDK repository no longer uses them (POLICY 2.1.1).
 
@@ -97,7 +109,7 @@ Labels: `type:bug`, plus `severity:major` for `broken`, `severity:minor` for `un
 이 절의 결정은 `scripts/drift_detect.py` 가 구현하고, `live-probe` 워크플로의 **drift** 잡이
 매일 밤 실행한다. 드리프트 상태(스트릭·`previous_status`·누적 실패)는 `drift-state.json`
 아티팩트로 밤사이 이어지고, 전이가 일어나면 위 규약대로 이슈를 연다 — 같은 데이터셋에
-열려 있는 `[drift]` 이슈가 있으면 다시 열지 않는다. `status_history.json` 기록은
+열려 있는 자동 실API 이슈(이전 제목 포함)가 있으면 다시 열지 않는다. `status_history.json` 기록은
 `--write-history` 에서 담당하며, nightly 에는 끈다: 게이트가 저장소에 쓸 수는 없으므로
 이슈 본문에 추가할 항목을 싣고, 사람(또는 에이전트)이 적용한다. `RETIRED` 는 상태를
 움직이지 않지만 이슈는 연다 — 폐기는 사람의 판단이다.
