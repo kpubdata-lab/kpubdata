@@ -18,10 +18,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
 
+from kpubdata.core._issue_titles import drift_title_dataset
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 _DRIFT_ISSUE_LIMIT = 1000
-#: Both drift reporters title their issues "[drift] <dataset>: ..." (docs/DATASET_STATUS.md).
-_DRIFT_TITLE_PREFIX = "[drift] "
 
 
 class DriftIssue(TypedDict):
@@ -73,9 +73,8 @@ def collect_drift_issues(month: str) -> list[DriftIssue]:
             "--limit",
             str(_DRIFT_ISSUE_LIMIT),
             "--search",
-            # By title, not by a `drift` label: that label never existed, so the
-            # filter returned nothing and every month read as "no drift" (#899).
-            f'created:{month} in:title "[drift]"',
+            # Query by creation month and recognize both title formats locally (#899).
+            f"created:{month}",
             "--json",
             "number,title,state",
         ]
@@ -101,8 +100,7 @@ def collect_drift_issues(month: str) -> list[DriftIssue]:
             or state.lower() not in {"open", "closed"}
         ):
             raise RuntimeError("Drift issue evidence is invalid")
-        # The search matches the word anywhere in a title; keep drift issues only.
-        if title.startswith(_DRIFT_TITLE_PREFIX):
+        if drift_title_dataset(title) is not None:
             issues.append({"number": number, "title": title, "state": state})
     return issues
 
