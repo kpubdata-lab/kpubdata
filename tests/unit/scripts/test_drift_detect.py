@@ -381,9 +381,11 @@ def test_reporter_title_classifications(classification: str, action: str) -> Non
 
 
 def test_probe_recognizes_both_formats_but_not_unrelated_issues() -> None:
-    assert dd._open_drift_datasets_from([
-        {"title": "[drift] datago.x: legacy failure"},
-        {"title": "fix(datago.xy): investigate repeated live API failures"},
-        {"title": "fix(datago.z): improve documentation"},
-        {"title": "docs: explain drift detection"},
-    ]) == {"datago.x", "datago.xy"}
+    assert dd._open_drift_datasets_from(
+        [
+            {"title": "[drift] datago.x: legacy failure"},
+            {"title": "fix(datago.xy): investigate repeated live API failures"},
+            {"title": "fix(datago.z): improve documentation"},
+            {"title": "docs: explain drift detection"},
+        ]
+    ) == {"datago.x", "datago.xy"}
