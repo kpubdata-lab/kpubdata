@@ -153,16 +153,22 @@ def test_drift_issues_are_found_by_title_not_by_a_missing_label(
                     "state": "CLOSED",
                 },
                 {"number": 7, "title": "docs: explain drift detection", "state": "OPEN"},
+                {
+                    "number": 1138,
+                    "title": "fix(localdata.general_restaurant): investigate repeated live API failures",
+                    "state": "OPEN",
+                },
+                {"number": 8, "title": "fix(datago.x): improve docs", "state": "OPEN"},
             ]
         )
 
     monkeypatch.setattr(report, "_gh", answer)
     issues = report.collect_drift_issues("2026-10")
 
-    assert [issue["number"] for issue in issues] == [951]
+    assert [issue["number"] for issue in issues] == [951, 1138]
     assert "--label" not in arguments
     search = arguments[arguments.index("--search") + 1]
-    assert "created:2026-10" in search and "in:title" in search
+    assert search == "created:2026-10"
 
 
 def test_missing_local_inputs_are_not_zero_measurements(monkeypatch: pytest.MonkeyPatch) -> None:

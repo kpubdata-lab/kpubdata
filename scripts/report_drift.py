@@ -43,6 +43,8 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 
+from kpubdata.core._issue_titles import drift_title_dataset, live_api_issue_title
+
 REPO = "kpubdata-lab/kpubdata"
 WORKFLOW = "smoke.yml"
 # Integration test function name pattern: test_datago_village_fcst → datago.village_fcst
@@ -209,37 +211,31 @@ def collect(consecutive_required: int = 2, limit: int = 6) -> DriftReport:
     return report
 
 
-#: Drift issues share this title prefix with the probe's (scripts/drift_detect.py).
-DRIFT_TITLE_PREFIX = "[drift]"
 #: Labels that exist in the repository and that POLICY 2.1 still uses: a drift is a
 #: bug. No `drift` label exists, and `epic:*` is retired (POLICY 2.1.1).
 ISSUE_LABELS = ("type:bug",)
 
 
-def drift_title_dataset(title: str) -> str | None:
-    """The dataset id a ``[drift] <id>: ...`` title names, compared whole, not as a substring.
-
-    Both reporters write the id first and end it with a colon, so the probe's
-    reader (scripts/drift_detect.py) and this one agree on which dataset an open
-    issue is about.
-    """
-    if not title.startswith(DRIFT_TITLE_PREFIX + " "):
-        return None
-    dataset, separator, _ = title[len(DRIFT_TITLE_PREFIX) + 1 :].partition(":")
-    return dataset.strip() if separator and dataset.strip() else None
-
-
 def _existing_drift_issue(dataset: str) -> int | None:
     """Find open drift issue number for dataset (one per dataset principle)."""
-    # By title, not by label: a label the repository does not have made every
-    # search empty and every create fail (#896). Both drift reports title their
-    # issues "[drift] <dataset>…" (docs/DATASET_STATUS.md).
+    # Both reporters share a parser for current and historical titles (#896).
     out = _gh(
-        ["issue", "list", "--search", f'"{dataset}" is:open in:title', "--json", "number,title"]
+        [
+            "issue",
+            "list",
+            "--search",
+            f'"{dataset}" is:open in:title',
+            "--limit",
+            "1000",
+            "--json",
+            "number,title",
+        ]
     )
     issues = _json(out, "이슈 검색")
     if not isinstance(issues, list):
         raise UndeterminedError("이슈 검색 응답이 배열이 아님")
+    if len(issues) >= 1000:
+        raise UndeterminedError("Issue search may be truncated")
     for issue in issues:
         title = str(issue.get("title", "")) if isinstance(issue, dict) else ""
         if drift_title_dataset(title) == dataset:
@@ -249,9 +245,7 @@ def _existing_drift_issue(dataset: str) -> int | None:
 
 def file_or_update(dataset: str, report: DriftReport, dry_run: bool) -> None:
     """Publish 2 consecutive failure datasets as issue or update existing issue."""
-    # The colon after the id is what the probe parses (drift_detect._open_drift_datasets):
-    # without it the probe would not see this issue and would file a second one.
-    title = f"{DRIFT_TITLE_PREFIX} {dataset}: 실API 스모크 연속 실패"
+    title = live_api_issue_title(dataset)
     body_lines = [
         f"## 대상\n{dataset}",
         "",

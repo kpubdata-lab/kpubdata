@@ -253,7 +253,7 @@ def test_issue_title_and_body_match_the_documented_convention() -> None:
 
     issue = dd.issue_for(events[0])
 
-    assert issue.title == "[drift] datago.x: live_verified → broken (SCHEMA_CHANGED)"
+    assert issue.title == "fix(datago.x): investigate API response schema change"
     assert "status_history" in issue.body
     assert "SCHEMA_CHANGED" in issue.body
 
@@ -282,7 +282,7 @@ def test_main_writes_state_and_prints_the_summary(
 
     assert code == 0
     out = capsys.readouterr().out
-    assert "[drift] datago.x: live_verified → broken (SCHEMA_CHANGED)" in out
+    assert "fix(datago.x): investigate API response schema change" in out
     assert "transitions=1 issues=1" in out
     saved = json.loads(state.read_text(encoding="utf-8"))
     assert saved["datasets"]["datago.x"]["status"] == "broken"
@@ -357,3 +357,35 @@ def test_every_issue_created_exits_zero(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(dd.subprocess, "run", fake_run)
 
     assert dd.main(_two_drifts(tmp_path)) == 0
+
+
+@pytest.mark.parametrize(
+    ("classification", "action"),
+    [
+        ("SCHEMA_CHANGED", "investigate API response schema change"),
+        ("PARAMETER_CHANGED", "investigate API parameter change"),
+        ("ENDPOINT_CHANGED", "investigate API endpoint change"),
+        ("RATE_LIMIT", "investigate API rate limiting"),
+        ("SERVICE_DOWN", "investigate API service availability"),
+        ("UNKNOWN", "investigate repeated live API failures"),
+        ("AUTH", "investigate API authentication failure"),
+        ("APPLICATION_REQUIRED", "verify API access application requirement"),
+        ("NO_DATA", "investigate missing API data"),
+        ("RETIRED", "verify API retirement"),
+    ],
+)
+def test_reporter_title_classifications(classification: str, action: str) -> None:
+    title = dd.live_api_issue_title("datago.x", classification)
+    assert title == f"fix(datago.x): {action}"
+    assert dd._open_drift_datasets_from([{"title": title}]) == {"datago.x"}
+
+
+def test_probe_recognizes_both_formats_but_not_unrelated_issues() -> None:
+    assert dd._open_drift_datasets_from(
+        [
+            {"title": "[drift] datago.x: legacy failure"},
+            {"title": "fix(datago.xy): investigate repeated live API failures"},
+            {"title": "fix(datago.z): improve documentation"},
+            {"title": "docs: explain drift detection"},
+        ]
+    ) == {"datago.x", "datago.xy"}
