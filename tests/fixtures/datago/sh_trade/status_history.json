@@ -1,0 +1,16 @@
+[
+  {
+    "from": "live_verified",
+    "to": "unstable",
+    "reason": "UNKNOWN",
+    "streak": 3,
+    "at": "2026-11-30"
+  },
+  {
+    "from": "unstable",
+    "to": "live_verified",
+    "reason": "HEALTHY",
+    "streak": 3,
+    "at": "2026-12-04"
+  }
+]
