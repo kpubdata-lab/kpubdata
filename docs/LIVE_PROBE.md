@@ -197,6 +197,7 @@ every night:
   endpoint changes break immediately, restores file nothing.
 - Streaks and `previous_status` survive between runs in the `drift-state`
   artifact.
-- Files one `[drift] <dataset_id>: <from> → <to> (<classification>)` issue per
-  transition that needs a person, skipping datasets with an open drift issue;
-  the status_history entry to apply rides in the issue body.
+- Files an actionable English `fix(<dataset_id>): <action>` issue for a
+  transition that needs a person, skipping datasets with an open reporter issue
+  (including historical `[drift]` titles). The status transition, classification
+  and status_history entry remain in the issue body.
