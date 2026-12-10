@@ -30,7 +30,7 @@ failure — a red nightly would train people to ignore it.
           --previous previous/probe-result.json \
           --state docs/status/drift-state.json
     transitions=1 issues=1
-    [drift] datago.apt_trade: live_verified → broken (SCHEMA_CHANGED)
+    fix(datago.apt_trade): investigate API response schema change
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from kpubdata.core._issue_titles import drift_title_dataset, live_api_issue_title
 from kpubdata.core.status import (
     DatasetStatus,
     DriftClassification,
@@ -260,11 +261,7 @@ def issue_for(event: DriftEvent) -> DriftIssue:
         severity = "severity:major"
     else:
         severity = "severity:minor"
-    title = (
-        f"[drift] {event.dataset_id}: "
-        f"{event.from_status.value} → {event.to_status.value} "
-        f"({event.classification.value})"
-    )
+    title = live_api_issue_title(event.dataset_id, event.classification.value)
     lines = [
         f"상태 전이: `{event.from_status.value}` → `{event.to_status.value}` "
         f"(`{event.classification.value}`, streak {event.streak}).",
@@ -435,7 +432,7 @@ def save_state(state: dict[str, DatasetState], path: Path) -> None:
 
 
 def _open_drift_datasets(repo: str) -> set[str]:
-    """Dataset ids that already have an open [drift] issue.
+    """Dataset ids that already have an open reporter issue.
 
     Retired datasets stay retired: without this check the nightly would file
     the same issue every night until a person closes it.
@@ -449,30 +446,28 @@ def _open_drift_datasets(repo: str) -> set[str]:
             repo,
             "--state",
             "open",
-            "--search",
-            "in:title [drift]",
             "--json",
             "title",
             "--limit",
-            "100",
+            "1000",
         ],
         capture_output=True,
         text=True,
         check=True,
     )
-    return _open_drift_datasets_from(json.loads(completed.stdout))
+    titles = json.loads(completed.stdout)
+    if not isinstance(titles, list) or len(titles) >= 1000:
+        raise ValueError("Open issue evidence is invalid or truncated")
+    return _open_drift_datasets_from(titles)
 
 
 def _open_drift_datasets_from(titles: object) -> set[str]:
-    """Dataset ids named by ``[drift] <id>: ...`` issue titles (the smoke report's too)."""
+    """Dataset ids named by current or historical reporter titles."""
     datasets: set[str] = set()
     for row in titles if isinstance(titles, list) else []:
         title = row.get("title") if isinstance(row, dict) else None
-        if not isinstance(title, str) or not title.startswith("[drift] "):
-            continue
-        rest = title[len("[drift] ") :]
-        dataset_id, separator, _ = rest.partition(":")
-        if separator:
+        dataset_id = drift_title_dataset(title) if isinstance(title, str) else None
+        if dataset_id is not None:
             datasets.add(dataset_id)
     return datasets
 
@@ -513,6 +508,7 @@ def create_issues(issues: list[DriftIssue], *, repo: str) -> tuple[list[str], li
             failed.append(issue.title)
             continue
         created.append(completed.stdout.strip())
+        already_open.add(issue.dataset_id)
     return created, failed
 
 
