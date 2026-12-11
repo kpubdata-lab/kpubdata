@@ -782,6 +782,11 @@ TLS 연결 또는 인증서 검증이 실패하면 해당 경로를 **미검증�
 사실만으로 실제 호출 가능 또는 실API 검증 완료라고 판단하면 안 됩니다.
 번들 HTTPS spec과 catalogue-only 항목의 검증 범위는 별개입니다.
 
+`call_raw(...)`도 같은 전송 보호를 따릅니다. 인증정보가 평문 HTTP로 전송될
+요청은 `TransportError`로 거부되며, SDK가 URL을 HTTPS로 조용히 바꾸지 않습니다.
+인증된 raw 호출에는 제공기관이 지원한다고 확인된 HTTPS 경로를 사용하세요.
+자세한 내용은 [API_SPEC.md](../../API_SPEC.md#credential-transport-safety)를 참고하세요.
+
 ### 심의 승인 대기 중
 
 일부 기관의 API는 자동 승인이 아닌 심의 승인 방식입니다.
