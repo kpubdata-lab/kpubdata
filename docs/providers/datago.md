@@ -785,7 +785,7 @@ TLS 연결 또는 인증서 검증이 실패하면 해당 경로를 **미검증�
 `call_raw(...)`도 같은 전송 보호를 따릅니다. 인증정보가 평문 HTTP로 전송될
 요청은 `TransportError`로 거부되며, SDK가 URL을 HTTPS로 조용히 바꾸지 않습니다.
 인증된 raw 호출에는 제공기관이 지원한다고 확인된 HTTPS 경로를 사용하세요.
-자세한 내용은 [API_SPEC.md](../../API_SPEC.md#credential-transport-safety)를 참고하세요.
+자세한 내용은 [API_SPEC.md](https://github.com/kpubdata-lab/kpubdata/blob/main/API_SPEC.md#credential-transport-safety)를 참고하세요.
 
 ### 심의 승인 대기 중
 
