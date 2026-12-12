@@ -107,6 +107,14 @@ kpubdata fetch localdata.general_restaurant --page 1 --page-size 20
 kpubdata fetch lofin.expenditure_budget -p fyr=2024 --all --format table
 ```
 
+`--all` 은 `dataset.list_all()` 을 사용하며, 기본 안전 상한은 1,000페이지입니다. 상한까지 읽은 뒤에도 다음 페이지가 있으면 명령은 잘린 결과를 성공으로 출력하지 않고 오류로 끝납니다. 다른 양의 정수 상한을 지정하려면 `-p max_pages=N` 을 사용합니다.
+
+```bash
+kpubdata fetch lofin.expenditure_budget -p fyr=2024 -p max_pages=250 --all --format table
+```
+
+`--all` 에서 `max_pages` 는 SDK 페이지네이션 옵션으로 예약되어 Provider 필터로 전달되지 않습니다. 나머지 `-p` 값은 `list_all()` 조회 인자로 전달되며, `partial` 은 이 CLI 명령에서 지원하지 않습니다. `--all` 이 없으면 `-p` 값은 단일 페이지 `dataset.list()` 호출 인자로 전달됩니다.
+
 출력 형식은 다음을 지원합니다.
 
 - `table`: 첫 행의 키를 기준으로 최대 20개 열을 정렬해 출력
