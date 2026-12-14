@@ -25,7 +25,11 @@ from kpubdata.providers._common import (
     path_segment,
     reported_total,
 )
-from kpubdata.providers.seoul.envelope import validate_envelope
+from kpubdata.providers.seoul.envelope import (
+    _raise_for_result_code,
+    validate_envelope,
+    xml_result_error,
+)
 from kpubdata.transport.decode import decode_json
 from kpubdata.transport.http import HttpTransport, TransportConfig
 
@@ -241,6 +245,11 @@ class SeoulAdapter:
         try:
             decoded: object = decode_json(response.content)
         except ParseError as exc:
+            # A JSON request can still be answered with the XML refusal envelope
+            # (#1080). Report the code the provider named, not a parse failure.
+            error = xml_result_error(response.content)
+            if error is not None:
+                _raise_for_result_code(error[0], error[1], dataset_id or None)
             exc.provider = "seoul"
             exc.dataset_id = dataset_id or None
             raise

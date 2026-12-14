@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import NoReturn, cast
 
 from kpubdata.core.models import DatasetRef
@@ -9,6 +10,35 @@ from kpubdata.exceptions import AuthError, InvalidRequestError, ProviderResponse
 
 _SUCCESS_CODE = "INFO-000"
 _EMPTY_CODE = "INFO-200"
+
+# The top-level XML refusal the gateway sends whatever format was asked for (#1080).
+# Probed on 2026-12-14 with an invalid key and ``/json/`` in the path: the body was
+# ``<RESULT><CODE>INFO-100</CODE><MESSAGE><![CDATA[...]]></MESSAGE></RESULT>``.
+_RESULT_XML_PATTERN = re.compile(
+    rb"<RESULT>\s*<CODE>\s*([^<]{1,64}?)\s*</CODE>\s*(?:<MESSAGE>(.*?)</MESSAGE>)?",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def xml_result_error(body: bytes) -> tuple[str, str] | None:
+    """Read a top-level ``RESULT`` refusal from an XML body, or return ``None``.
+
+    The gateway answers an error as XML even when JSON was requested, so a JSON
+    client that only parses JSON reports a parse failure and never sees the code
+    the provider named. The transport already reads this form (``#838``).
+    """
+    match = _RESULT_XML_PATTERN.search(body)
+    if match is None:
+        return None
+    code = match.group(1).decode("utf-8", "replace").strip()
+    if not code:
+        return None
+    message = _strip_cdata((match.group(2) or b"").decode("utf-8", "replace")).strip()
+    return code, message or "Seoul API error"
+
+
+def _strip_cdata(text: str) -> str:
+    return text.replace("<![CDATA[", "").replace("]]>", "")
 
 
 def validate_envelope(
@@ -81,7 +111,7 @@ def _envelope_key(payload: dict[str, object], service_name: str, dataset: Datase
     return service_name
 
 
-def _raise_for_result_code(code: str, message: str, dataset_id: str) -> NoReturn:
+def _raise_for_result_code(code: str, message: str, dataset_id: str | None) -> NoReturn:
     if code in {"INFO-100", "INFO-300"}:
         raise AuthError(message, provider="seoul", provider_code=code, dataset_id=dataset_id)
     if code in {"INFO-400", "ERROR-300", "ERROR-301", "ERROR-310", "ERROR-336"}:
