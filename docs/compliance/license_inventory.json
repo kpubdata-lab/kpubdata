@@ -512,8 +512,8 @@
       "basis": "installed",
       "status": "recorded"
     },
-    "ruff==0.17.6": {
-      "version": "0.17.6",
+    "ruff==0.17.7": {
+      "version": "0.17.7",
       "scope": "dev",
       "license": "MIT",
       "source": "https://github.com/astral-sh/ruff",
