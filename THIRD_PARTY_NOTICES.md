@@ -83,7 +83,7 @@ optional extra; `dev` only for development and documentation.
 | pydantic-core | 2.50.5 | extra:validation | MIT | recorded | https://github.com/pydantic |
 | pydantic | 2.14.4 | extra:validation | MIT | recorded | https://github.com/pydantic/pydantic |
 | pygments | 2.20.0 | extra:docs | BSD-2-Clause | recorded | https://pygments.org |
-| pykrx | 1.2.9 | extra:krx | MIT | recorded | https://github.com/sharebook-kr/pykrx/ |
+| pykrx | 1.2.10 | extra:krx | MIT | recorded | https://github.com/sharebook-kr/pykrx/ |
 | pymdown-extensions | 12.3 | extra:docs | MIT | recorded | https://github.com/facelessuser/pymdown-extensions |
 | pyparsing | 3.3.2 | extra:krx | MIT | recorded | https://github.com/pyparsing/pyparsing/ |
 | pyproject-hooks | 1.2.0 | dev | MIT License | recorded | https://github.com/pypa/pyproject-hooks |
