@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.11.2] — 2026-12-18
 
+### Highlights
+
+- A Seoul Open Data refusal is reported as `AuthError` with the provider's own code (`INFO-100`) instead of `ParseError` when the gateway answers an error in XML to a JSON request (#1080).
+
+### Upgrade notes
+
+- None.
+
+### Known limitations
+
+- None.
+
 ### Fixed
 
 - A Seoul Open Data refusal is reported as the code the provider named, not as a parse failure (#1080). The gateway answers an error in XML (`<RESULT><CODE>INFO-100</CODE>…`) even when JSON was requested, and the adapter parsed JSON only, so an invalid key surfaced as `ParseError` instead of `AuthError`. A body that is not JSON is now read for that top-level `RESULT` envelope and mapped like the JSON one; a body with no `RESULT` code is still a `ParseError`.
