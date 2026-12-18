@@ -107,7 +107,7 @@ optional extra; `dev` only for development and documentation.
 | urllib3 | 2.8.0 | extra:docs | MIT | recorded | https://pypi.org/project/urllib3/ |
 | watchdog | 6.0.0 | extra:docs | Apache-2.0 | recorded | https://github.com/gorakhargosh/watchdog/ |
 | wrapt | 2.1.2 | extra:krx | BSD-2-Clause | recorded | https://github.com/GrahamDumpleton/wrapt |
-| xmltodict | 1.0.4 | extra:xml | MIT | recorded | https://github.com/martinblech/xmltodict |
+| xmltodict | 1.1.1 | extra:xml | MIT | recorded | https://github.com/martinblech/xmltodict |
 
 ## Bundled assets
 

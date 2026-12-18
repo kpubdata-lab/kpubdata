@@ -600,8 +600,8 @@
       "basis": "installed",
       "status": "recorded"
     },
-    "xmltodict==1.0.4": {
-      "version": "1.0.4",
+    "xmltodict==1.1.1": {
+      "version": "1.1.1",
       "scope": "extra:xml",
       "license": "MIT",
       "source": "https://github.com/martinblech/xmltodict",
