@@ -5,5 +5,12 @@
     "reason": "UNKNOWN",
     "streak": 3,
     "at": "2026-11-09"
+  },
+  {
+    "from": "live_verified",
+    "to": "unstable",
+    "reason": "UNKNOWN",
+    "streak": 3,
+    "at": "2026-12-05"
   }
 ]
