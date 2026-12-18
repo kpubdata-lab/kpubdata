@@ -15,7 +15,7 @@ import pytest
 from kpubdata.core.models import DatasetRef
 from kpubdata.core.representation import Representation
 from kpubdata.exceptions import AuthError, InvalidRequestError, ProviderResponseError
-from kpubdata.providers.seoul.envelope import validate_envelope
+from kpubdata.providers.seoul.envelope import validate_envelope, xml_result_error
 
 _SERVICE = "TestService"
 
@@ -39,6 +39,18 @@ def _envelope(code: str, *, rows: object = None, message: str = "msg") -> dict[s
 
 
 # --- Success / Empty ---
+
+
+def test_xml_result_error_reads_the_code_and_cdata_message() -> None:
+    """The gateway's XML refusal names a code and a CDATA message (#1080)."""
+    body = b"<RESULT><CODE>INFO-100</CODE><MESSAGE><![CDATA[\xec\x9d\xb8\xec\xa6\x9d\xed\x82\xa4 \xec\x97\x86\xec\x9d\x8c]]></MESSAGE></RESULT>"
+
+    assert xml_result_error(body) == ("INFO-100", "인증키 없음")
+
+
+def test_xml_result_error_ignores_a_body_without_result() -> None:
+    assert xml_result_error(b"<html><body>bad gateway</body></html>") is None
+    assert xml_result_error(b'{"resultCode": "INFO-100"}') is None
 
 
 def test_success_returns_body_and_rows() -> None:

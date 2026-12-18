@@ -16,7 +16,7 @@ import pytest
 
 from kpubdata.config import KPubDataConfig
 from kpubdata.core.models import Query
-from kpubdata.exceptions import AuthError, InvalidRequestError, ProviderResponseError
+from kpubdata.exceptions import AuthError, InvalidRequestError, ParseError, ProviderResponseError
 from kpubdata.providers.seoul.adapter import SeoulAdapter
 from kpubdata.transport.http import HttpTransport
 
@@ -68,12 +68,20 @@ class FakeResponse:
         common context by downstream methods.
     """
 
-    def __init__(self, payload: dict[str, object]) -> None:
+    def __init__(
+        self,
+        payload: dict[str, object] | None = None,
+        *,
+        body: bytes | None = None,
+        content_type: str = "application/json",
+    ) -> None:
         """
         Initialize internal state for instance.
 
         Args:
-            payload (dict[str, object]): Input value provided by caller.
+            payload (dict[str, object] | None): Input value provided by caller.
+            body (bytes | None): A raw body, for a response that is not JSON.
+            content_type (str): The response's content type.
 
         Returns:
             None: Computed result or return value from downstream calls.
@@ -82,9 +90,13 @@ class FakeResponse:
             Exceptions from implementation or downstream dependencies may be
             raised as-is.
         """
-        self.headers: dict[str, str] = {"content-type": "application/json"}
-        self.text: str = json.dumps(payload, ensure_ascii=False)
-        self.content: bytes = self.text.encode("utf-8")
+        self.headers: dict[str, str] = {"content-type": content_type}
+        if body is not None:
+            self.content: bytes = body
+            self.text: str = body.decode("utf-8", "replace")
+            return
+        self.text = json.dumps(payload or {}, ensure_ascii=False)
+        self.content = self.text.encode("utf-8")
 
 
 class FakeTransport:
@@ -286,6 +298,35 @@ def test_error_code_mapping_table(code: str, expected_exception: type[Exception]
 
     provider_error = exc_info.value
     assert getattr(provider_error, "provider_code", None) == code
+
+
+# Recorded live on 2026-12-14 with an invalid key and /json/ in the path (#1080).
+_XML_REFUSAL = (
+    "<RESULT><CODE>INFO-100</CODE><MESSAGE><![CDATA[인증키가 유효하지 않습니다.\n"
+    "인증키가 없는 경우, 열린 데이터 광장 홈페이지에서 인증키를 신청하십시오.]]></MESSAGE></RESULT>"
+)
+
+
+def test_xml_refusal_envelope_maps_to_the_code_it_names() -> None:
+    """A JSON request refused in XML surfaced as a ParseError, not as the named code."""
+    adapter, _ = _build_adapter([FakeResponse(body=_XML_REFUSAL.encode("utf-8"))])
+    dataset = adapter.get_dataset("bike_realtime")
+
+    with pytest.raises(AuthError) as exc_info:
+        _ = adapter.query_records(dataset, Query())
+
+    assert exc_info.value.provider == "seoul"
+    assert exc_info.value.provider_code == "INFO-100"
+    assert exc_info.value.dataset_id == dataset.id
+
+
+def test_non_envelope_xml_body_is_still_a_parse_error() -> None:
+    """An XML body without a RESULT code is unknown, so it stays a ParseError."""
+    adapter, _ = _build_adapter([FakeResponse(body=b"<html><body>bad gateway</body></html>")])
+    dataset = adapter.get_dataset("bike_realtime")
+
+    with pytest.raises(ParseError):
+        _ = adapter.query_records(dataset, Query())
 
 
 # Verifies scenario tested by test_config_from_env_injects_seoul_api_key.
