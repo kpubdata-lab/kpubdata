@@ -544,8 +544,8 @@
       "basis": "installed",
       "status": "recorded"
     },
-    "types-pyyaml==6.0.12.20261113": {
-      "version": "6.0.12.20261113",
+    "types-pyyaml==6.0.12.20261206": {
+      "version": "6.0.12.20261206",
       "scope": "dev",
       "license": "Apache-2.0",
       "source": "https://github.com/python/typeshed",
