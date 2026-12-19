@@ -12,8 +12,18 @@ FIXTURES: dict[str, dict[str, Any]] = {
             "list_total_count": 3,
             "RESULT": {"CODE": "INFO-000", "MESSAGE": "정상 처리되었습니다"},
             "row": [
-                {"STATION_CD": "0150", "STATION_NM": "서울역", "LINE_NUM": "01호선", "FR_CODE": "133"},
-                {"STATION_CD": "0201", "STATION_NM": "시청", "LINE_NUM": "02호선", "FR_CODE": "201"},
+                {
+                    "STATION_CD": "0150",
+                    "STATION_NM": "서울역",
+                    "LINE_NUM": "01호선",
+                    "FR_CODE": "133",
+                },
+                {
+                    "STATION_CD": "0201",
+                    "STATION_NM": "시청",
+                    "LINE_NUM": "02호선",
+                    "FR_CODE": "201",
+                },
             ],
         }
     },
@@ -22,7 +32,12 @@ FIXTURES: dict[str, dict[str, Any]] = {
             "list_total_count": 3,
             "RESULT": {"CODE": "INFO-000", "MESSAGE": "정상 처리되었습니다"},
             "row": [
-                {"STATION_CD": "1701", "STATION_NM": "구로", "LINE_NUM": "01호선", "FR_CODE": "P142"},
+                {
+                    "STATION_CD": "1701",
+                    "STATION_NM": "구로",
+                    "LINE_NUM": "01호선",
+                    "FR_CODE": "P142",
+                },
             ],
         }
     },
@@ -31,17 +46,27 @@ FIXTURES: dict[str, dict[str, Any]] = {
             "list_total_count": 2,
             "RESULT": {"CODE": "INFO-000", "MESSAGE": "정상 처리되었습니다"},
             "row": [
-                {"BLDN_ID": "0150", "BLDN_NM": "서울역", "ROUTE": "1호선", "LAT": "37.554648", "LOT": "126.972559"},
-                {"BLDN_ID": "0999", "BLDN_NM": "미개통역샘플", "ROUTE": "9호선", "LAT": "", "LOT": None},
+                {
+                    "BLDN_ID": "0150",
+                    "BLDN_NM": "서울역",
+                    "ROUTE": "1호선",
+                    "LAT": "37.554648",
+                    "LOT": "126.972559",
+                },
+                {
+                    "BLDN_ID": "0999",
+                    "BLDN_NM": "미개통역샘플",
+                    "ROUTE": "9호선",
+                    "LAT": "",
+                    "LOT": None,
+                },
             ],
         }
     },
     "seoul_empty_info200": {
         "RESULT": {"CODE": "INFO-200", "MESSAGE": "해당하는 데이터가 없습니다."}
     },
-    "seoul_error_auth": {
-        "RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}
-    },
+    "seoul_error_auth": {"RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}},
 }
 
 
@@ -96,18 +121,28 @@ def parse_seoul_envelope(
 
 def test_stations_pagination_and_identifier_preservation() -> None:
     p1_items, p1_total, p1_next = parse_seoul_envelope(
-        FIXTURES["seoul_subway_stations_page1"], envelope_key="SearchSTNBySubwayLineInfo", page=1, page_size=2
+        FIXTURES["seoul_subway_stations_page1"],
+        envelope_key="SearchSTNBySubwayLineInfo",
+        page=1,
+        page_size=2,
     )
     assert (p1_total, p1_next, p1_items[0]["STATION_CD"]) == (3, True, "0150")
     p2_items, p2_total, p2_next = parse_seoul_envelope(
-        FIXTURES["seoul_subway_stations_page2"], envelope_key="SearchSTNBySubwayLineInfo", page=2, page_size=2
+        FIXTURES["seoul_subway_stations_page2"],
+        envelope_key="SearchSTNBySubwayLineInfo",
+        page=2,
+        page_size=2,
     )
     assert (p2_total, p2_next, p2_items[0]["FR_CODE"]) == (3, False, "P142")
 
 
 def test_station_master_preserves_missing_coordinates_as_none() -> None:
     items, total, has_next = parse_seoul_envelope(
-        FIXTURES["seoul_subway_master_page1"], envelope_key="subwayStationMaster", page=1, page_size=10, cast_coords=True
+        FIXTURES["seoul_subway_master_page1"],
+        envelope_key="subwayStationMaster",
+        page=1,
+        page_size=10,
+        cast_coords=True,
     )
     assert (total, has_next, items[0]["BLDN_ID"]) == (2, False, "0150")
     assert items[0]["LAT"] == pytest.approx(37.554648)
@@ -116,10 +151,16 @@ def test_station_master_preserves_missing_coordinates_as_none() -> None:
 
 def test_empty_result_and_provider_error() -> None:
     assert parse_seoul_envelope(
-        FIXTURES["seoul_empty_info200"], envelope_key="SearchSTNBySubwayLineInfo", page=1, page_size=10
+        FIXTURES["seoul_empty_info200"],
+        envelope_key="SearchSTNBySubwayLineInfo",
+        page=1,
+        page_size=10,
     ) == ([], 0, False)
     with pytest.raises(SeoulProviderError) as exc_info:
         parse_seoul_envelope(
-            FIXTURES["seoul_error_auth"], envelope_key="SearchSTNBySubwayLineInfo", page=1, page_size=10
+            FIXTURES["seoul_error_auth"],
+            envelope_key="SearchSTNBySubwayLineInfo",
+            page=1,
+            page_size=10,
         )
     assert exc_info.value.code == "INFO-100"

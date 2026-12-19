@@ -15,10 +15,14 @@ def fetch_line2_stations_and_coords() -> None:
         print(f"  {row['STATION_CD']} | {row['FR_CODE']} | {row['STATION_NM']}")
 
     masters = list(client.dataset("seoul.subway_station_master").list_all(page_size=200))
-    with_coords = [row for row in masters if row.get("LAT") is not None and row.get("LOT") is not None]
+    with_coords = [
+        row for row in masters if row.get("LAT") is not None and row.get("LOT") is not None
+    ]
     print(f"좌표가 있는 역사 수: {len(with_coords)} / {len(masters)}")
     for row in with_coords[:5]:
-        print(f"  {row['BLDN_ID']} | {row['BLDN_NM']} ({row['ROUTE']}): ({row['LAT']}, {row['LOT']})")
+        print(
+            f"  {row['BLDN_ID']} | {row['BLDN_NM']} ({row['ROUTE']}): ({row['LAT']}, {row['LOT']})"
+        )
 
 
 if __name__ == "__main__":
