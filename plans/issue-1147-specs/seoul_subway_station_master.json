@@ -1,0 +1,22 @@
+{
+  "dataset_key": "subway_station_master",
+  "provider": "seoul",
+  "name": "서울시 역사마스터 정보",
+  "description": "지하철 역사 ID, 역사명, 호선명 및 위경도 좌표 정보 (좌표 결측 시 null 유지)",
+  "source_url": "https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do",
+  "base_url": "https://openapi.seoul.go.kr",
+  "default_operation": "subwayStationMaster",
+  "envelope_key": "subwayStationMaster",
+  "representation": "api_json",
+  "operations": ["list", "raw", "schema"],
+  "query_support": {"pagination": "offset", "max_page_size": 1000},
+  "required_path_params": [],
+  "fields": [
+    {"name": "BLDN_ID", "title": "역사_ID", "type": "string", "preserve_leading_zeros": true},
+    {"name": "BLDN_NM", "title": "역사명", "type": "string"},
+    {"name": "ROUTE", "title": "호선", "type": "string"},
+    {"name": "LAT", "title": "위도", "type": "float", "nullable": true},
+    {"name": "LOT", "title": "경도", "type": "float", "nullable": true}
+  ],
+  "tags": ["seoul", "subway", "station", "coordinates", "gis"]
+}
