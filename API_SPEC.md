@@ -418,6 +418,33 @@ Configured-key precedence applies to the exact declared authentication parameter
 name. Additional raw parameter names keep their existing case-sensitive spelling;
 this does not certify how every provider interprets differently cased duplicates.
 
+### Parsing a saved payload
+
+```python
+raw = dataset.call_raw(LAWD_CD="11680", DEAL_YMD="202503")
+batch = dataset.parse_raw(raw)
+```
+
+`Dataset.parse_raw(payload: Mapping[str, object]) -> RecordBatch` turns an
+already-received payload into the `RecordBatch` that `list()` would return for
+it, with no request and no credential lookup. It is for spec-backed datasets;
+on other datasets it raises `UnsupportedCapabilityError`.
+
+It applies the same envelope check, item extraction, field normalization and
+total-count reading as `list()`:
+
+- a provider error code raises the same canonical error (`AuthError`,
+  `RateLimitError`, `ProviderResponseError`, ...) as `list()`, with the same
+  `provider_code`;
+- a payload that is not a mapping, or whose envelope does not carry the
+  declared error-code path, raises `ParseError`;
+- otherwise it returns a `RecordBatch` with the normalized `items`, `total_count`
+  when the envelope advertises one, `validation` and `raw` set to the payload;
+- `meta` is empty and `next_page` is `None`, because no request or page
+  parameters were given.
+
+The payload is not modified.
+
 ## 4a. Reachability probe
 
 ```python
@@ -534,6 +561,14 @@ the schema is unknown, not that the dataset has no fields.
 
 Returns provider-native payload / response object.
 
+### `parse_raw()`
+
+Returns a `RecordBatch` built from a saved payload, with no request. On a
+spec-backed dataset it applies the same envelope errors, normalization and total
+count as `list()`; a payload that is not a mapping or does not carry the declared
+envelope error-code path raises `ParseError`. Other datasets raise
+`UnsupportedCapabilityError`.
+
 ## 7. Public API promises
 
 KPubData SDK promises stability for:
@@ -543,7 +578,7 @@ KPubData SDK promises stability for:
 - `Client.probe()` / `Client.probe_all()`, `ProbeResult`, `PROBE_STATUSES`
 - dataset discovery methods
 - `find_spec()` / `discover_specs()` and the `SpecDefinition` they return (#913), limited to the attributes listed under *Spec definitions* below
-- `Dataset.list/list_all/schema/call_raw`
+- `Dataset.list/list_all/schema/call_raw/parse_raw`
 - canonical model classes
 - canonical error types, each error's `code` and the keys of `to_dict()`
 - `SENSITIVE_PARAM_KEYS`: the parameter and header names kpubdata masks as credentials (casefolded, matched exactly). Names are only added

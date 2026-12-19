@@ -24,7 +24,7 @@ import json
 import logging
 import re
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from types import MappingProxyType
@@ -1143,6 +1143,52 @@ class SpecExecutor:
             raw=payload,
         )
 
+    def parse_payload(
+        self,
+        spec: SpecDefinition,
+        dataset: DatasetRef,
+        payload: Mapping[str, object],
+    ) -> RecordBatch:
+        """Build the RecordBatch a query would return from an already-received payload (#914).
+
+        Makes no request. The envelope error check, item extraction, field
+        normalization and total count are the same ones ``query()`` runs, so a
+        provider error code raises the same canonical error it raises on a live
+        query. A payload that is not a mapping, or whose envelope does not carry
+        the declared error code path, raises ``ParseError``.
+
+        ``next_page`` is ``None``: the payload does not say which page produced
+        it, and no query parameters are given here.
+        """
+        self._require_supported_envelope(spec)
+        if not isinstance(payload, Mapping):
+            msg = f"{spec.id}: 응답 페이로드가 객체가 아닙니다({type(payload).__name__})."
+            raise ParseError(msg, provider=spec.provider, dataset_id=spec.id)
+        payload_dict = dict(payload)
+        try:
+            self._check_error(spec, payload_dict)
+        except ProviderResponseError as exc:
+            # A provider error code carries provider_code; a payload that lacks the
+            # declared code path has none and is a structural mismatch.
+            if exc.provider_code is None and exc.status_code is None:
+                msg = (
+                    f"{spec.id}: 응답 구조가 spec과 맞지 않습니다"
+                    f"({spec.response.error.code_path!r})."
+                )
+                raise ParseError(msg, provider=spec.provider, dataset_id=spec.id) from exc
+            raise
+
+        items, validation = self._normalize_fields(spec, self._extract_items(spec, payload_dict))
+        total_count = self._extract_total_count(spec, payload_dict)
+        return RecordBatch(
+            items=items,
+            dataset=dataset,
+            total_count=total_count,
+            meta={},
+            validation=validation,
+            raw=payload_dict,
+        )
+
     def fetch(
         self,
         spec: SpecDefinition,
@@ -1667,6 +1713,14 @@ class SpecDatasetAdapter:
                 provider=self._provider,
                 dataset_id=dataset.id,
             )
+
+    def parse_raw(self, dataset: DatasetRef, payload: Mapping[str, object]) -> RecordBatch:
+        """Parse a saved response payload into a RecordBatch without a request (#914)."""
+        spec = self._specs.get(dataset.dataset_key)
+        if spec is None:
+            msg = f"Unknown dataset key for spec adapter: {dataset.id}"
+            raise DatasetNotFoundError(msg, provider=self._provider, dataset_id=dataset.id)
+        return self._executor.parse_payload(spec, dataset, payload)
 
     def get_schema(self, dataset: DatasetRef) -> SchemaDescriptor | None:
         """The schema a spec declares in ``fields``, in declaration order (#643).

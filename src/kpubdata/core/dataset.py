@@ -409,6 +409,35 @@ class Dataset:
         )
         return self._adapter.get_schema(self._ref)
 
+    def parse_raw(self, payload: Mapping[str, object]) -> RecordBatch:
+        """Parse an already-received payload into a RecordBatch, with no request.
+
+        Applies the same envelope check, item extraction and field
+        normalization that ``list()`` applies, so a provider error code raises
+        the same canonical error it raises on a live query. A payload that is
+        not a mapping, or whose envelope does not match the spec, raises
+        ``ParseError``.
+
+        Raises:
+            UnsupportedCapabilityError: If this dataset is not spec-backed.
+            ParseError: If the payload is not a mapping or does not match the
+                spec's envelope structure.
+        """
+
+        parse = getattr(self._adapter, "parse_raw", None)
+        logger.debug(
+            "Dataset.parse_raw dispatching",
+            extra={"dataset_id": self._ref.id, "provider": self._ref.provider},
+        )
+        if not callable(parse):
+            raise UnsupportedCapabilityError(
+                f"Dataset does not support parse_raw: {self._ref.id}",
+                provider=self._ref.provider,
+                dataset_id=self._ref.id,
+                operation="parse_raw",
+            )
+        return cast(RecordBatch, parse(self._ref, payload))
+
     def call_raw(self, operation: str, **params: object) -> object:
         """Execute provider-specific operation without canonical normalization.
 
