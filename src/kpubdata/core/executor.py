@@ -114,6 +114,15 @@ def _dot_get(payload: object, path: str | None) -> object | None:
 
 
 @dataclass(frozen=True, slots=True)
+class _ProviderPage:
+    """One request/response round-trip before column casting."""
+
+    payload: dict[str, object]
+    provenance: dict[str, object]
+    staged: list[dict[str, object]]
+
+
+@dataclass(frozen=True, slots=True)
 class _FetchedPage:
     """One page held by ``SpecDatasetAdapter.query_records_all`` until casting is decided."""
 
@@ -1106,6 +1115,22 @@ class SpecExecutor:
         staged = SpecExecutor._stage_fields(spec, items)
         return SpecExecutor._finalize_casting(spec, staged)
 
+    def _fetch_page(
+        self, spec: SpecDefinition, query: Query, format_hint: str | None = None
+    ) -> _ProviderPage:
+        """Request one page and return its payload, provenance and staged rows.
+
+        Internal interface for ``SpecDatasetAdapter.query_records_all``. It runs
+        the same envelope check, parameter assembly, request, error check, item
+        extraction and stage-1 normalization as ``query()``.
+        """
+        self._require_supported_envelope(spec)
+        params = self.build_params(spec, query, format_hint=format_hint)
+        payload, provenance = self._request(spec, params, query=query)
+        self._check_error(spec, payload)
+        staged = self._stage_fields(spec, self._extract_items(spec, payload))
+        return _ProviderPage(payload=payload, provenance=provenance, staged=staged)
+
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -1617,20 +1642,15 @@ class SpecDatasetAdapter:
 
             while True:
                 try:
-                    self._executor._require_supported_envelope(spec)
-                    params = self._executor.build_params(spec, page_query, format_hint=None)
-                    payload, provenance = self._executor._request(spec, params, query=page_query)
-                    self._executor._check_error(spec, payload)
-                    staged = self._executor._stage_fields(
-                        spec, self._executor._extract_items(spec, payload)
-                    )
+                    page = self._executor._fetch_page(spec, page_query)
+                    payload, provenance, staged = page.payload, page.provenance, page.staged
                 except PublicDataError as error:
                     if not partial or not len(spool):
                         raise
                     # Keep what was read (#876): cast and yield it, then raise.
                     failure = error
                     break
-                page_count = self._executor._extract_total_count(spec, payload)
+                page_count = extract_total_count(spec, payload)
                 if total_count is None:
                     total_count = page_count
                 next_page = _next_page(spec, page_query, page_count, len(staged))
@@ -1682,7 +1702,7 @@ class SpecDatasetAdapter:
                 # The page's own report runs on a copy, so it cannot disturb the
                 # global decision applied to the rows that are yielded.
                 page_copy = [dict(record) for record in fetched.staged]
-                _, page_validation = self._executor._finalize_casting(spec, page_copy)
+                _, page_validation = SpecExecutor._finalize_casting(spec, page_copy)
                 decision.apply(fetched.staged)
                 yield RecordBatch(
                     items=fetched.staged,
