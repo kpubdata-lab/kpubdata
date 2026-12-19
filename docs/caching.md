@@ -40,8 +40,8 @@ client = Client(cache=cache, cache_ttl_seconds=1800)
 ### 환경 변수로 켜기
 
 ```bash
-export KPUBDATA_CACHE=1
-export KPUBDATA_CACHE_TTL=3600
+export KPUBDATA_CACHE_ENABLED=1
+export KPUBDATA_CACHE_TTL_SECONDS=3600
 export KPUBDATA_CACHE_DIR="$HOME/.cache/kpubdata/responses"
 ```
 
@@ -57,9 +57,13 @@ client = Client.from_env()
 
 | 변수 | 의미 | 기본값 |
 | :--- | :--- | :--- |
-| `KPUBDATA_CACHE` | `1`이면 캐시 활성화 | 비활성화 |
+| `KPUBDATA_CACHE_ENABLED` | `1`이면 캐시 활성화 | 비활성화 |
 | `KPUBDATA_CACHE_DIR` | 캐시 디렉터리 경로 | 플랫폼 기본 경로 |
-| `KPUBDATA_CACHE_TTL` | 캐시 TTL(초) | `86400` |
+| `KPUBDATA_CACHE_TTL_SECONDS` | 캐시 TTL(초) | `86400` |
+
+예전 이름 `KPUBDATA_CACHE`와 `KPUBDATA_CACHE_TTL`도 계속 인식합니다. 새 이름과
+예전 이름을 둘 다 설정했는데 값이 다르면 `ConfigError`를 냅니다. 자세한 규칙은
+[환경변수 안내](environment-variables.md)를 참고하세요.
 
 ## 캐시 디렉터리
 
