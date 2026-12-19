@@ -1,11 +1,11 @@
 # 월간 집계 — 2026-10
 
-> 생성: 2026-11-19 13:21 UTC — `scripts/monthly_report.py` (직접 편집 금지)
+> 생성: 2026-12-19 13:08 UTC — `scripts/monthly_report.py` (직접 편집 금지)
 
 ## 증거 범위
 - 월별 집계는 생성일로 조회한 드리프트 이슈에만 적용합니다. 이슈 상태는 조회 시점의 값입니다.
 - 파일럿 로그는 날짜 없는 누적 기록으로, 해당 월의 실행 실적이 아닙니다.
-- 데이터셋 상태 스냅샷 생성 시각: 2026-11-19T10:38:33+00:00. 월말 상태나 현재 API 가용성을 입증하지 않습니다.
+- 데이터셋 상태 스냅샷 생성 시각: 2026-11-22T01:47:38+00:00. 월말 상태나 현재 API 가용성을 입증하지 않습니다.
 - 월별 fixture/probe/live API 실행과 키·runner 부재를 구분할 실행 증거가 없어 월간 실행 통과율은 계산하지 않습니다.
 
 ## 파일럿 누적 통계
@@ -16,8 +16,8 @@
 - #959 [종료] [drift] datago.village_fcst: live_verified → unstable (UNKNO
 - #958 [종료] [drift] datago.ultra_srt_ncst: live_verified → unstable (UNK
 - #957 [종료] [drift] datago.ultra_srt_fcst: live_verified → unstable (UNK
-- #943 [종료] [drift] datago.hospital_info: live_verified → unstable (UNKN
 - #951 [종료] [drift] datago.bus_arrival: live_verified → broken (SCHEMA_C
+- #943 [종료] [drift] datago.hospital_info: live_verified → unstable (UNKN
 
 ## 데이터셋 상태
 - spec: 25종
