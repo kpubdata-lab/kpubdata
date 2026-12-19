@@ -6,6 +6,7 @@ from kpubdata import Client
 
 
 def fetch_line2_stations_and_coords() -> None:
+    """Fetch line 2 subway stations and station master coordinates."""
     client = Client()
 
     stations = list(client.dataset("seoul.subway_stations_by_line").list_all(page_size=200))
@@ -20,9 +21,12 @@ def fetch_line2_stations_and_coords() -> None:
     ]
     print(f"좌표가 있는 역사 수: {len(with_coords)} / {len(masters)}")
     for row in with_coords[:5]:
-        print(
-            f"  {row['BLDN_ID']} | {row['BLDN_NM']} ({row['ROUTE']}): ({row['LAT']}, {row['LOT']})"
-        )
+        bldn_id = row["BLDN_ID"]
+        name = row["BLDN_NM"]
+        route = row["ROUTE"]
+        lat = row["LAT"]
+        lot = row["LOT"]
+        print(f"  {bldn_id} | {name} ({route}): ({lat}, {lot})")
 
 
 if __name__ == "__main__":
