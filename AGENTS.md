@@ -12,22 +12,16 @@ This repository is built for agent-driven development. It is a Python 3.11+
 framework, tested on Python 3.11–3.14, with a small, stable public API and one adapter per provider.
 
 
-## Stabilization-only scope
+## Stabilization freeze status
 
 The product-family [POLICY.md, section 1.3](docs/governance/POLICY.md)
-freezes net-new features and operational responsibilities until the maintainer
-explicitly lifts it. Do not add providers, dataset specs, API exports, new
-integration types or scheduled agents as routine work. Prioritize credential
-transport fixes, consistent provider responses, regression tests, existing
-dataset evidence, CI integrity and released-SDK compatibility instead.
+freeze was lifted by the owner on 2026-12-19. The stabilization scope gate
+(`scripts/check_stabilization_scope.py`) was removed from CI in the same policy
+change. New providers, dataset specs, API exports and integrations can proceed
+through the normal review and verification steps.
 
-Before coding, tie the change to an existing user journey and a verified issue.
-A `feat` PR or added provider/spec/export/workflow is stopped by
-`scripts/check_stabilization_scope.py` unless an existing-flow exception is
-documented, authorized for the existing flow, and independently risk-reviewed
-(POLICY 1.3 and the SDK-only review exception in 14.1). A `fix` title
-does not exempt an actual feature expansion; review the semantic diff.
-Do not broaden scope by creating a second issue for work already tracked.
+Before coding, tie the change to a verified issue. Do not broaden scope by
+creating a second issue for work already tracked.
 
 ## Read these first
 
@@ -39,15 +33,14 @@ Do not broaden scope by creating a second issue for work already tracked.
 6. `API_SPEC.md`
 7. `PACKAGING.md`
 
-## Issue intake during stabilization
+## Issue intake
 
-Follow [the canonical stabilization and issue-triage policy](https://github.com/kpubdata-lab/kpubdata/blob/main/docs/governance/POLICY.md)
-(sections 1.3, 13 and 17). Before filing, search issues and PRs across the
+Follow [the canonical issue-triage policy](https://github.com/kpubdata-lab/kpubdata/blob/main/docs/governance/POLICY.md)
+(sections 13 and 17). Before filing, search issues and PRs across the
 product family. Put extra evidence, unresolved acceptance criteria and
 same-scope review follow-ups in the original issue/PR. Open a distinct issue
 only for an independently reproducible bug, security finding or operational
-failure with different ownership or verification. Do not create new feature
-work or recurring alert responsibilities while scope is frozen. Never suppress
+failure with different ownership or verification. Never suppress
 a real security alert or bug report merely to reduce issue counts.
 
 ## Working principles
