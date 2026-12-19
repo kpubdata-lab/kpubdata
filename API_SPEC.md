@@ -80,7 +80,11 @@ client = Client(
 - `cache: bool | ResponseCache = False`
   - `False`: disable cache (default)
   - `True`: use default disk cache directory
-  - `ResponseCache(...)`: use a caller-supplied cache instance
+  - `ResponseCache(...)`: use a caller-supplied cache instance.
+    `ResponseCache(base_dir=..., max_bytes=...)` bounds the cache on disk
+    (default 256 MiB). Each successful write deletes expired entries, then the
+    oldest entries until the total fits. A negative or non-integer `max_bytes`
+    raises `ValueError`; `0` stores nothing.
 - `cache_ttl_seconds: int = 86400`
 - `env_keys: bool = True`
   - `True`: a provider missing from `provider_keys` is looked up in the
