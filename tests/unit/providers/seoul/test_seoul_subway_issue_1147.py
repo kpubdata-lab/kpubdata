@@ -66,9 +66,7 @@ FIXTURES: dict[str, dict[str, Any]] = {
     "seoul_empty_info200": {
         "RESULT": {"CODE": "INFO-200", "MESSAGE": "해당하는 데이터가 없습니다."}
     },
-    "seoul_error_auth": {
-        "RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}
-    },
+    "seoul_error_auth": {"RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}},
 }
 
 
