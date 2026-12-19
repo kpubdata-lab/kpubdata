@@ -149,6 +149,12 @@ def _build_parser() -> argparse.ArgumentParser:
     _ = fetch_parser.add_argument("--page-size", type=int)
     _ = fetch_parser.add_argument("--all", action="store_true", help="Fetch all pages")
     _ = fetch_parser.add_argument(
+        "--max-pages",
+        type=int,
+        metavar="N",
+        help="Maximum pages to fetch with --all (safety limit, default 1000)",
+    )
+    _ = fetch_parser.add_argument(
         "--format",
         choices=("json", "csv", "table"),
         default="table",
@@ -404,6 +410,15 @@ def _handle_fetch_command(client: Client, args: argparse.Namespace) -> int:
     output_path = cast(str | None, values.get("output"))
     dataset_id = cast(str, values.get("dataset_id"))
     fetch_all = cast(bool, values.get("all", False))
+    max_pages_option = cast(int | None, values.get("max_pages"))
+
+    if max_pages_option is not None:
+        if not fetch_all:
+            raise InvalidRequestError("--max-pages requires --all")
+        if max_pages_option <= 0:
+            raise InvalidRequestError(
+                f"max_pages must be a positive integer or None, got {max_pages_option}"
+            )
 
     if page is not None:
         list_kwargs["page"] = page
@@ -416,6 +431,10 @@ def _handle_fetch_command(client: Client, args: argparse.Namespace) -> int:
         # Extract max_pages from user-provided params to avoid mypy error
         # User can pass -p max_pages=10, but we need to pass it explicitly
         raw_max_pages = list_kwargs.pop("max_pages", None)
+        if raw_max_pages is not None and max_pages_option is not None:
+            raise InvalidRequestError(
+                "max_pages was given both as --max-pages and as -p max_pages=; use one"
+            )
         if "partial" in list_kwargs:
             # A list_all option (#876), not a provider parameter; fetch --all reads
             # every page or fails.
@@ -423,7 +442,10 @@ def _handle_fetch_command(client: Client, args: argparse.Namespace) -> int:
         # Provider parameters only: max_pages and partial are taken out above.
         filters = cast("dict[str, Any]", list_kwargs)
 
-        if raw_max_pages is not None:
+        if max_pages_option is not None:
+            for batch in dataset.list_all(max_pages=max_pages_option, **filters):
+                items.extend(batch.items)
+        elif raw_max_pages is not None:
             # CLI parser returns strings, so we need to convert "10" to 10
             max_pages_value: int | None = None
             if isinstance(raw_max_pages, str):

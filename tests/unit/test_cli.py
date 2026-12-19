@@ -1030,6 +1030,65 @@ def test_fetch_all_rejects_invalid_max_pages_zero(
     assert fake_client.closed is True
 
 
+def test_fetch_all_accepts_max_pages_flag(
+    fake_client: FakeClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--max-pages N`` with ``--all`` passes the cap as an integer."""
+    exit_code = main(["fetch", "bok.base_rate", "--all", "--max-pages", "10", "--format", "json"])
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert "error" not in captured.err
+    assert fake_client.dataset_stub.list_calls == [{"max_pages": 10}]
+    assert fake_client.closed is True
+
+
+def test_fetch_max_pages_flag_requires_all(
+    fake_client: FakeClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--max-pages`` without ``--all`` is refused, not silently ignored."""
+    exit_code = main(["fetch", "bok.base_rate", "--max-pages", "10"])
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 2
+    assert "error: InvalidRequestError: --max-pages requires --all" in captured.err
+    assert fake_client.dataset_stub.list_calls == []
+    assert fake_client.closed is True
+
+
+def test_fetch_max_pages_flag_rejects_zero(
+    fake_client: FakeClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--max-pages 0`` is refused like ``-p max_pages=0``."""
+    exit_code = main(["fetch", "bok.base_rate", "--all", "--max-pages", "0"])
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 2
+    assert (
+        "error: InvalidRequestError: max_pages must be a positive integer or None, got 0"
+        in captured.err
+    )
+    assert fake_client.dataset_stub.list_calls == []
+    assert fake_client.closed is True
+
+
+def test_fetch_max_pages_flag_and_param_together_are_refused(
+    fake_client: FakeClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Giving the cap both as ``--max-pages`` and ``-p max_pages=`` is an error."""
+    exit_code = main(["fetch", "bok.base_rate", "--all", "--max-pages", "10", "-p", "max_pages=5"])
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 2
+    assert "max_pages was given both as --max-pages and as -p max_pages=" in captured.err
+    assert fake_client.dataset_stub.list_calls == []
+    assert fake_client.closed is True
+
+
 # test_fetch_all_accepts_valid_max_pages_integer scenario
 def test_fetch_all_accepts_valid_max_pages_integer(
     fake_client: FakeClient, capsys: pytest.CaptureFixture[str]
