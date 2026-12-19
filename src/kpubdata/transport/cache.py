@@ -40,6 +40,9 @@ class _CachePayload(TypedDict, total=False):
 
 _REDACTED_VALUE = "[REDACTED]"
 
+#: Default upper bound for the total size of cache files on disk.
+DEFAULT_MAX_CACHE_BYTES = 256 * 1024 * 1024
+
 # Keys set in ``httpx.Response.extensions`` on a response served from the cache.
 # Extensions are httpx's documented place for per-response metadata, so a cache
 # hit is visible to callers without a private attribute on the response (#616).
@@ -67,14 +70,24 @@ class CacheEntry(NamedTuple):
 class ResponseCache:
     """HTTP response body cache on disk with TTL expiration."""
 
-    def __init__(self, base_dir: str | Path | None = None) -> None:
-        """Initialize the default response cache directory."""
+    def __init__(
+        self, base_dir: str | Path | None = None, max_bytes: int = DEFAULT_MAX_CACHE_BYTES
+    ) -> None:
+        """Initialize the response cache and its disk-size limit."""
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0:
+            raise ValueError("max_bytes must be a non-negative integer")
         self._base_dir: Path = Path(base_dir) if base_dir is not None else _default_cache_dir()
+        self._max_bytes: int = max_bytes
 
     @property
     def base_dir(self) -> Path:
         """Return the base directory where cache files are stored."""
         return self._base_dir
+
+    @property
+    def max_bytes(self) -> int:
+        """Return the total size limit for cache files on disk."""
+        return self._max_bytes
 
     def get(self, key: str) -> tuple[bytes, str] | None:
         """Read cache entry and return ``(body, content_type)`` if valid.
@@ -157,6 +170,8 @@ class ResponseCache:
                     "exception_type": type(exc).__name__,
                 },
             )
+            return
+        self._prune_to_limit()
 
     def clear(self) -> None:
         """Delete all stored cache entries."""
@@ -192,6 +207,50 @@ class ResponseCache:
         except Exception as exc:
             logger.debug(
                 "transport cache cleanup failed",
+                extra={"path": str(self._base_dir), "exception_type": type(exc).__name__},
+            )
+
+    def _prune_to_limit(self) -> None:
+        """Delete expired entries, then the oldest entries over ``max_bytes``.
+
+        Called after every successful write. Missing or malformed files are
+        removed too, so abandoned partial entries do not use the disk budget.
+        """
+        try:
+            if not self._base_dir.exists():
+                return
+            live: list[tuple[float, str, int, Path]] = []
+            total_bytes = 0
+            for payload_path in self._base_dir.glob("*.json"):
+                try:
+                    payload = _load_payload(payload_path)
+                    if payload is None or _is_expired(payload):
+                        payload_path.unlink(missing_ok=True)
+                        continue
+                    size = payload_path.stat().st_size
+                    created_at = float(payload["created_at"])
+                except Exception as exc:
+                    logger.debug(
+                        "transport cache prune entry failed",
+                        extra={
+                            "path": str(payload_path),
+                            "exception_type": type(exc).__name__,
+                        },
+                    )
+                    continue
+                live.append((created_at, payload_path.name, size, payload_path))
+                total_bytes += size
+            if total_bytes <= self._max_bytes:
+                return
+            live.sort(key=lambda item: (item[0], item[1]))
+            for _created_at, _name, size, payload_path in live:
+                if total_bytes <= self._max_bytes:
+                    break
+                payload_path.unlink(missing_ok=True)
+                total_bytes -= size
+        except Exception as exc:
+            logger.debug(
+                "transport cache prune failed",
                 extra={"path": str(self._base_dir), "exception_type": type(exc).__name__},
             )
 
@@ -308,6 +367,7 @@ def _load_payload(payload_path: Path) -> _CachePayload | None:
 __all__ = [
     "CACHED_AT_EXTENSION",
     "CACHE_HIT_EXTENSION",
+    "DEFAULT_MAX_CACHE_BYTES",
     "CacheEntry",
     "ResponseCache",
     "make_cache_key",

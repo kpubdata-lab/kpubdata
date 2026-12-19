@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ResponseCache` now bounds its disk use (default 256 MiB, `max_bytes=...`). After each successful write it removes expired and malformed entries, then the oldest entries until the total fits (#973).
 - `kpubdata fetch --all` accepts `--max-pages N` as an explicit name for the page cap, and still accepts `-p max_pages=N` (#973). Giving the cap both ways, or giving `--max-pages` without `--all`, is an `InvalidRequestError`.
 - `Dataset.parse_raw(payload)` parses a saved response payload into a `RecordBatch` without sending a request or reading a credential (#914). On a spec-backed dataset it applies the same envelope error check, field normalization and total count as `list()`: a provider error code raises the same canonical error with the same `provider_code`, and a payload that is not a mapping or does not carry the declared envelope error-code path raises `ParseError`. Other datasets raise `UnsupportedCapabilityError`. `meta` is empty and `next_page` is `None`, because no request or page parameters were given; the payload is not modified.
 
