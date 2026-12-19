@@ -1,0 +1,21 @@
+{
+  "dataset_key": "subway_stations_by_line",
+  "provider": "seoul",
+  "name": "서울교통공사 노선별 지하철역 정보",
+  "description": "1~8호선 및 9호선 2~3단계(언주~중앙보훈병원) 노선별 지하철역 목록과 원본 역코드/역외부코드",
+  "source_url": "https://data.seoul.go.kr/dataList/OA-15442/A/1/datasetView.do",
+  "base_url": "https://openapi.seoul.go.kr",
+  "default_operation": "SearchSTNBySubwayLineInfo",
+  "envelope_key": "SearchSTNBySubwayLineInfo",
+  "representation": "api_json",
+  "operations": ["list", "raw", "schema"],
+  "query_support": {"pagination": "offset", "max_page_size": 1000},
+  "required_path_params": [],
+  "fields": [
+    {"name": "STATION_CD", "title": "전철역코드", "type": "string", "preserve_leading_zeros": true},
+    {"name": "STATION_NM", "title": "전철역명", "type": "string"},
+    {"name": "LINE_NUM", "title": "호선", "type": "string"},
+    {"name": "FR_CODE", "title": "외부코드", "type": "string", "preserve_prefix": true}
+  ],
+  "tags": ["seoul", "subway", "station", "transit"]
+}
