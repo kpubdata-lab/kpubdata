@@ -66,11 +66,15 @@ FIXTURES: dict[str, dict[str, Any]] = {
     "seoul_empty_info200": {
         "RESULT": {"CODE": "INFO-200", "MESSAGE": "해당하는 데이터가 없습니다."}
     },
-    "seoul_error_auth": {"RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}},
+    "seoul_error_auth": {
+        "RESULT": {"CODE": "INFO-100", "MESSAGE": "인증키가 유효하지 않습니다."}
+    },
 }
 
 
 class SeoulProviderError(Exception):
+    """Error raised when a Seoul OpenData payload reports a non-zero error code."""
+
     def __init__(self, message: str, *, code: str) -> None:
         super().__init__(message)
         self.code = code
@@ -94,6 +98,7 @@ def parse_seoul_envelope(
     page_size: int,
     cast_coords: bool = False,
 ) -> tuple[list[dict[str, Any]], int, bool]:
+    """Parse a Seoul OpenData envelope while preserving identifier formats."""
     top_result = payload.get("RESULT")
     if isinstance(top_result, dict):
         code = str(top_result.get("CODE", ""))
@@ -120,6 +125,7 @@ def parse_seoul_envelope(
 
 
 def test_stations_pagination_and_identifier_preservation() -> None:
+    """Verify pagination metadata, leading zeros, and alphanumeric prefixes."""
     p1_items, p1_total, p1_next = parse_seoul_envelope(
         FIXTURES["seoul_subway_stations_page1"],
         envelope_key="SearchSTNBySubwayLineInfo",
@@ -137,6 +143,7 @@ def test_stations_pagination_and_identifier_preservation() -> None:
 
 
 def test_station_master_preserves_missing_coordinates_as_none() -> None:
+    """Verify coordinate parsing and that missing coordinates stay None."""
     items, total, has_next = parse_seoul_envelope(
         FIXTURES["seoul_subway_master_page1"],
         envelope_key="subwayStationMaster",
@@ -146,16 +153,19 @@ def test_station_master_preserves_missing_coordinates_as_none() -> None:
     )
     assert (total, has_next, items[0]["BLDN_ID"]) == (2, False, "0150")
     assert items[0]["LAT"] == pytest.approx(37.554648)
-    assert items[1]["LAT"] is None and items[1]["LOT"] is None
+    assert items[1]["LAT"] is None
+    assert items[1]["LOT"] is None
 
 
 def test_empty_result_and_provider_error() -> None:
-    assert parse_seoul_envelope(
+    """Verify INFO-200 empty results and provider error propagation."""
+    result = parse_seoul_envelope(
         FIXTURES["seoul_empty_info200"],
         envelope_key="SearchSTNBySubwayLineInfo",
         page=1,
         page_size=10,
-    ) == ([], 0, False)
+    )
+    assert result == ([], 0, False)
     with pytest.raises(SeoulProviderError) as exc_info:
         parse_seoul_envelope(
             FIXTURES["seoul_error_auth"],
