@@ -112,9 +112,12 @@ client = Client.from_env()
 
 `Client.from_env()` additionally honors:
 
-- `KPUBDATA_CACHE=1`
+- `KPUBDATA_CACHE_ENABLED=1` (legacy alias: `KPUBDATA_CACHE=1`)
 - `KPUBDATA_CACHE_DIR=/custom/cache/path`
-- `KPUBDATA_CACHE_TTL=3600`
+- `KPUBDATA_CACHE_TTL_SECONDS=3600` (legacy alias: `KPUBDATA_CACHE_TTL=3600`)
+
+When a preferred name and its legacy alias are both set to non-empty values,
+differing values raise `ConfigError` instead of silently ignoring one.
 
 ### Closing
 

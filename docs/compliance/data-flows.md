@@ -39,7 +39,7 @@ SDK 쪽 사실:
 
 - 로그에 남는 URL 과 파라미터의 키는 마스킹된다(`transport/http.py`, `transport/_sensitive.py`).
   키가 붙은 요청은 응답 캐시에 넣지 않는다.
-- 응답 캐시는 로컬 파일이며 기본 꺼짐이다(`KPUBDATA_CACHE`, `KPUBDATA_CACHE_DIR`). 밖으로 나가지 않는다.
+- 응답 캐시는 로컬 파일이며 기본 꺼짐이다(`KPUBDATA_CACHE_ENABLED`, `KPUBDATA_CACHE_DIR`; 예전 이름 `KPUBDATA_CACHE`도 계속 동작). 밖으로 나가지 않는다.
 - `httpx` 기본값대로 `HTTP_PROXY` 등 환경 변수의 프록시를 따른다. 프록시 운영자는 요청 전체를 볼 수 있다.
 - 배포 환경이 `KPUBDATA_<PROVIDER>_EXTRA_HOSTS` 로 허용 호스트를 넓힐 수 있다. 그 호스트는 이 표에 없다.
 - 위 호스트에서 한국 공공기관이 응답한다는 것은 도메인에서 짐작할 뿐 코드나 문서로 확인한 것이 아니다.
