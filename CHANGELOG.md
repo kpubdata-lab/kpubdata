@@ -9,10 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `API_SPEC.md` now defines the serialization schema (`DatasetRef.to_dict()`, `ValidationReport.to_dict()`, `request_parameters` order and keys, status meanings), the export surface of `Dataset`, `ValidationReport`, `ResponseCache`, `SpecDefinition` and `find_spec()`, and the deprecation policy (#841).
 - `Client.from_env()` accepts `KPUBDATA_CACHE_ENABLED` and `KPUBDATA_CACHE_TTL_SECONDS` as the preferred cache settings. The old names `KPUBDATA_CACHE` and `KPUBDATA_CACHE_TTL` still work; when both names are set to non-empty values that disagree, `Client.from_env()` raises `ConfigError` instead of silently ignoring one (#988).
 - `ResponseCache` now bounds its disk use (default 256 MiB, `max_bytes=...`). After each successful write it removes expired and malformed entries, then the oldest entries until the total fits (#973).
 - `kpubdata fetch --all` accepts `--max-pages N` as an explicit name for the page cap, and still accepts `-p max_pages=N` (#973). Giving the cap both ways, or giving `--max-pages` without `--all`, is an `InvalidRequestError`.
 - `Dataset.parse_raw(payload)` parses a saved response payload into a `RecordBatch` without sending a request or reading a credential (#914). On a spec-backed dataset it applies the same envelope error check, field normalization and total count as `list()`: a provider error code raises the same canonical error with the same `provider_code`, and a payload that is not a mapping or does not carry the declared envelope error-code path raises `ParseError`. Other datasets raise `UnsupportedCapabilityError`. `meta` is empty and `next_page` is `None`, because no request or page parameters were given; the payload is not modified.
+
+### Deprecated
+
+- `KPubDataConfig.extra` and `KPubDataConfig.from_env(extra=...)` are deprecated and ignored. kpubdata does not read `extra`; it emits a `DeprecationWarning` when set to a non-empty dict and stays for at least one minor release (#841).
 
 ## [0.11.2] — 2026-12-18
 

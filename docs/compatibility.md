@@ -88,7 +88,7 @@ builder 와 studio 는 **한 애플리케이션, 한 버전**이다(ADR 0004 1�
   `application`(활용신청 — `required`, `url`),
   `verified_at`(spec 에 적힌 검증일, `YYYY-MM-DD`).
   키 추가는 호환 변경이고, 키 삭제·의미 변경은 BREAKING 이다. `raw_metadata` 의 나머지는 여기에 들어가지 않으며 약속 대상이 아니다.
-- 정규(canonical) 데이터 모델 — [`CANONICAL_MODEL.md`](https://github.com/kpubdata-lab/kpubdata/blob/main/CANONICAL_MODEL.md).
+- 정규(canonical) 데이터 모델 — [`CANONICAL_MODEL.md`](https://github.com/kpubdata-lab/kpubdata/blob/main/CANONICAL_MODEL.md). 직렬화 schema(`DatasetRef.to_dict()`, `ValidationReport.to_dict()`), `Dataset`·`ValidationReport`·`ResponseCache`·`SpecDefinition` 의 export 범위와 `find_spec()` 반환형은 [`API_SPEC.md`](https://github.com/kpubdata-lab/kpubdata/blob/main/API_SPEC.md) 7절 "Serialization and export surface" 에 적힌 대로다 (#841). `KPubDataConfig.extra` 는 kpubdata 안에서 쓰이지 않으므로 사용중단 예고 중이며, 최소 한 번의 minor 릴리스 뒤 제거한다.
 
 내부 구현 디테일(transport 헬퍼, provider 내부 모듈 등)은 호환성 약속 대상이 아니다.
 
@@ -118,6 +118,15 @@ PR 본문에 다음을 포함한다:
 3. **마이그레이션 노트** — 사용자/다운스트림 저장소가 따라야 할 단계.
 
 릴리스에 동봉되는 `CHANGELOG.md` 항목에도 동일 정보를 요약해 `BREAKING CHANGE` 헤더로 표시한다.
+
+### 사용중단(deprecation) 절차 (#841)
+
+공개 범위에서 빠지는 항목은 즉시 삭제하지 않는다.
+
+1. `CHANGELOG.md` 의 `## [Unreleased]` 에 사용중단과 대체 방법을 적는다.
+2. 라이브러리가 경고를 낼 수 있으면 `DeprecationWarning` 을 낸다.
+3. 최소 한 번의 minor 릴리스 동안 그대로 둔다.
+4. 제거는 다음 major 또는 breaking minor 릴리스에서 위 4절 절차(영향 범위·마이그레이션 노트)와 함께 한다.
 
 ## 5. 릴리스 조율
 

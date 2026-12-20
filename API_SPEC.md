@@ -589,6 +589,7 @@ KPubData SDK promises stability for:
 - canonical model classes
 - canonical error types, each error's `code` and the keys of `to_dict()`
 - `SENSITIVE_PARAM_KEYS`: the parameter and header names kpubdata masks as credentials (casefolded, matched exactly). Names are only added
+- the serialization schema and the export surface defined in *Serialization and export surface* below (#841)
 
 ### Errors
 
@@ -622,6 +623,65 @@ KPubData SDK does **not** promise stability for:
 - internal adapter helper functions
 - internal transport implementation details
 - provider-specific metadata layout beyond documented keys
+
+### Serialization and export surface (#841)
+
+The public names are the ones in `kpubdata.__all__`. Adding a name to it is a
+compatible change; removing or renaming one is a breaking change. These types
+are public with the stated limit, whether or not they are in `__all__`:
+
+| Type | Where it comes from | Stability promise |
+| --- | --- | --- |
+| `Dataset` | returned by `Client.dataset()`; import path `kpubdata.core.dataset` | public as the bound dataset object: `ref`, `id`, `name`, `provider`, `operations`, and the methods in section 4. The constructor is not public. Not re-exported from `kpubdata`; adding that export later is compatible |
+| `ValidationReport` | `RecordBatch.validation`; import path `kpubdata.core.models` | public canonical model type: `ok`, `issues`, `issues_of()`, `to_dict()`. Not re-exported from `kpubdata` |
+| `ResponseCache` | `Client(cache=...)`; import path `kpubdata.transport.cache` | public only where documented in section 2: the constructor `(base_dir=None, max_bytes=...)`, `base_dir`, `max_bytes` and `clear()`. Other members are internal transport details |
+| `SpecDefinition` | `find_spec()`, `discover_specs()` | public only for the attributes listed under *Spec definitions* in section 3 |
+| `find_spec()` | `kpubdata` | returns `SpecDefinition | None`; `None` means no spec has that id or key |
+| `discover_specs()` | `kpubdata` | returns `list[SpecDefinition]` |
+
+`KPubDataConfig.extra` and `KPubDataConfig.from_env(extra=...)` are deprecated
+(#841). Nothing in kpubdata reads `extra`. It stays for at least one minor
+release, emits a `DeprecationWarning` when set to a non-empty dict, and is
+ignored on the next major or breaking minor release. New code must not use it.
+
+#### Serialization schema
+
+`DatasetRef.to_dict()` returns a JSON-serialisable dict with the fixed key list
+in [`docs/compatibility.md`](./docs/compatibility.md) §3: every key is always
+present, and `None` means "nothing declared" (unknown), never "none needed" or
+"no restrictions". Adding a key is compatible; removing a key or changing its
+meaning is breaking. Strings are plain UTF-8 JSON values; enums are their
+string values; sets and `frozenset` values are sorted lists.
+
+- `request_parameters` is a list of parameter objects in spec or catalogue
+  declaration order (not sorted). Each has `name` (the name a caller passes; the
+  spec alias when one is declared), `required` (bool) and `type` (string), and
+  optionally `api_name` (the provider's original name when it differs from
+  `name`), `description`, `example` and `enum` (list of allowed values).
+  `None` means the dataset declares no request parameters.
+- `application` is `{"required": bool, "url": str | None}` from the spec or
+  catalogue, or from `dataset_metadata.json` when the spec has none; `None` when
+  unrecorded. `verified_at` is an ISO `YYYY-MM-DD` date or `None`.
+- `status` is a `DatasetStatus` value recorded in the shipped status table
+  (`dataset_status.json` / `SUPPORTED_DATA.md`). It is what was last recorded,
+  not a live call — `Client.probe()` makes the call. `None` when the dataset is
+  not listed. `verification` separates the verification axis from an
+  application requirement and stays fixed while an application is pending;
+  `application_requirement` records `required`, `not_required` or `unknown`,
+  and `unknown` is not "none needed". See section 3 for the value lists.
+
+`ValidationReport.to_dict()` returns `{"ok": bool, "issues": [...]}`. Each issue
+has `field`, `kind` (`uncastable`, `missing` or `undeclared`), `declared_type`,
+`failed_count`, `sample_values` (list), `non_null_count` and `null_count`, with
+every key always present.
+
+#### Deprecation policy
+
+Something that leaves the public surface is not deleted at once. It is announced
+in `CHANGELOG.md` under `## [Unreleased]`, emits a `DeprecationWarning` where the
+library can do so, and stays for at least one minor release before removal.
+Removal is a breaking change and follows the procedure in
+[`docs/compatibility.md`](./docs/compatibility.md) §4.
 
 ## 8. Anti-goals for the API surface
 
