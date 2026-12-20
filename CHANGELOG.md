@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Dataset.list_all()` on a legacy or custom adapter now records the explicitly supplied starting `page` or `cursor` before the first request. If the provider returns that same token again, it raises `InvalidRequestError` before a second call instead of requesting it twice. The pagination-cycle error no longer includes the cursor value (#1168).
 - `CompositeProviderAdapter` falls back to the legacy adapter only when the spec key is missing (`DatasetNotFoundError`). A metadata construction error for an existing spec now propagates instead of being hidden as a legacy fallback (#1169).
 
+### Changed
+
+- `API_SPEC.md` now describes the real `list_all()` result at an integrity stop: on a spec-backed dataset the default `partial=False` yields no page, and `partial=True` yields the pages read before the stop before raising `InvalidRequestError`. `max_pages` and the legacy path keep their existing behavior (#1171).
+- `ROADMAP.md`, `PRD.md` and `docs/product-family-architecture.md` now match the 2026-12-19 end of the feature freeze, closed issues, the single source for the SDK version, and the independent Engine and MCP boundaries (#1170).
+
 
 ## [0.11.2] — 2026-12-18
 

@@ -356,11 +356,22 @@ except IncompleteListError as error:
     print(f"kept {error.pages} page(s); stopped by {error.__cause__!r}")
 ```
 
-`IncompleteListError` covers a failed request only. A listing that stops at
-`max_pages`, or because the provider repeats a page, still ends with
-`InvalidRequestError` after the pages it read, with or without `partial`. Because
-`partial` is now an option of `list_all()`, it can no longer be sent as a provider
-filter of that name through `list_all()`.
+`IncompleteListError` covers a failed request only. A listing that a safety guard
+stops ends with `InvalidRequestError` instead, and how much it returned depends on
+the path (#1171):
+
+| Stop | legacy (catalog) path | spec-backed, `partial=False` | spec-backed, `partial=True` |
+|---|---|---|---|
+| reached `max_pages` | the pages read are yielded | the pages read are yielded | the pages read are yielded |
+| provider repeats a page, or 3 empty pages in a row | the pages read before the offending page are yielded | **no page is yielded** | the pages read before the offending page are yielded |
+
+On a spec-backed dataset the default `partial=False` yields nothing when the
+integrity guard stops the walk, because the columns are cast over every page
+together (#481, #965). A caller that needs the pages read before the guard must ask
+for `partial=True`. Only a repeated-page or empty-page stop is reported this way:
+`partial=True` still raises `IncompleteListError` for a failed request.
+Because `partial` is now an option of `list_all()`, it can no longer be sent as a
+provider filter of that name through `list_all()`.
 
 Dataset metadata may expose provider-specific pagination styles through
 `DatasetRef.query_support.pagination`, including `offset`, `cursor`, and

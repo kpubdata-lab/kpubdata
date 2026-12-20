@@ -10,36 +10,41 @@
 > **50~100개 확보는 장기 확장 지표이며 별도 MCP v0.1의 선행조건이 아닙니다.**
 > MCP, HTTP API 등 서비스 레이어는 SDK에 포함하지 않고 독립 저장소로 분리합니다.
 
-## 현재 실행 순서 — NOW / NEXT / LATER (2026-11-19)
+## 현재 실행 순서 — NOW / NEXT / LATER (2026-12-20)
 
 > 아래는 **우선순위와 의존성 방향**이며 완료 상태표가 아닙니다. 실제 미해결 범위와
-> 진행·병합 여부는 각 Issue/PR 및 [안정화 동결 정책](docs/governance/POLICY.md#13-안정화-전용-개발-모드--2026-10-12)을 확인합니다.
+> 진행·병합 여부는 각 Issue/PR이 기준입니다. 안정화 기능 동결은 2026-12-19
+> 소유자 승인으로 해제됐지만([정책 §1.3](docs/governance/POLICY.md#13-안정화-전용-개발-모드--2026-10-12)),
+> 실API 검증·이용 조건·보안 게이트는 그대로 유지합니다.
 > `priority:critical/high/medium/low` 이외 P0/P1/P2 라벨, Epic, 보드를 만들지 않습니다.
 
 ### NOW — SDK의 안전한 조회와 기존 계약 안정화
 
-1. **전송 및 자격 증명 차단** — [#893](https://github.com/kpubdata-lab/kpubdata/issues/893)의
-   번들 spec 22개 HTTPS 전환은 2026-11-19 완료 기록이 있습니다. 남은
-   catalogue-only HTTP 경로는 인증정보가 포함된 요청을 전송 계층에서 거부하므로
-   *평문 키 전송이 아니라 조회 불가/지원 범위* 문제입니다. 남은 99개 경로의 처리 원칙과
-   검증 범위를 결정하되, 미검증 데이터셋을 작동한다고 홍보하지 않습니다.
-2. **출처와 이용 조건** — [#933](https://github.com/kpubdata-lab/kpubdata/issues/933)의
-   잘못된 terms 링크·라이선스를 근거로 정정하고, MCP 후보의 외부 AI host 전송·재이용
-   조건을 개별 확인합니다. unknown을 허용으로 취급하지 않습니다.
-3. **조회 정확성·검증 증거** — [#967](https://github.com/kpubdata-lab/kpubdata/issues/967)의
-   SGIS 토큰 처리와 [#973](https://github.com/kpubdata-lab/kpubdata/issues/973)의
-   페이지네이션은 실제 영향 경로를 먼저 재현하고 필요한 부분만 수정합니다.
-   [#887](https://github.com/kpubdata-lab/kpubdata/issues/887)의 수동 국내 실API 검증과
-   replay/계약 테스트를 구분합니다. 전체 catalogue가 아니라 **안전한 후보 3~5개**
-   중심으로 초기 사용 경로를 검증합니다.
+1. **전송 및 자격 증명 차단** — 번들 spec 22개 HTTPS 전환([#893](https://github.com/kpubdata-lab/kpubdata/issues/893))은
+   2026-11-19 완료됐습니다. 남은 catalogue-only HTTP 경로는 인증정보가 포함된 요청을
+   전송 계층에서 거부하므로 *평문 키 전송이 아니라 조회 불가/지원 범위* 문제입니다.
+   남은 경로의 처리 원칙과 검증 범위를 정하되, 미검증 데이터셋을 작동한다고 홍보하지
+   않습니다.
+2. **출처와 이용 조건** — 잘못된 terms 링크·라이선스 정정([#933](https://github.com/kpubdata-lab/kpubdata/issues/933))은
+   2026-11-19 완료됐습니다. 아직 확인하지 않은 데이터셋의 이용 조건과 MCP 후보의
+   외부 AI host 전송·재이용 조건은 개별 확인합니다. unknown을 허용으로 취급하지
+   않습니다.
+3. **조회 정확성·검증 증거** — 페이지네이션 정리([#973](https://github.com/kpubdata-lab/kpubdata/issues/973))는
+   2026-12-19 완료됐고, SGIS 토큰 처리([#967](https://github.com/kpubdata-lab/kpubdata/issues/967))는
+   남아 있습니다. 실제 영향 경로를 먼저 재현하고 필요한 부분만 수정합니다.
+   국내 실API 검증은 [#1157](https://github.com/kpubdata-lab/kpubdata/issues/1157)에서
+   추진하며, replay/계약 테스트와 구분합니다. 전체 catalogue가 아니라 **안전한
+   후보 3~5개** 중심으로 초기 사용 경로를 검증합니다.
 
 ### NEXT — 독립 MCP의 Live v0.1 (SDK 코드에 포함하지 않음)
 
-1. 독립 비공개 [kpubdata-mcp](https://github.com/kpubdata-lab/kpubdata-mcp)는 초기 구현 단계입니다.
-   소스 체크아웃에서 `stdio`를 시작해 SDK 카탈로그의 탐색·설명·상태 확인을 실행할 수
-   있습니다. 단일 페이지 조회 도구도 구현됐지만, 허용 목록이 비어 Live 조회는
-   비활성화돼 있으며 패키지는 미출시 상태입니다. 구현 승인 범위는
-   [#974](https://github.com/kpubdata-lab/kpubdata/issues/974)에 기록돼 있습니다.
+1. 독립 비공개 [kpubdata-mcp](https://github.com/kpubdata-lab/kpubdata-mcp)는
+   소스 체크아웃에서 `stdio`로 SDK 카탈로그의 탐색·설명·상태 확인과 단일 페이지
+   조회 도구를 실행할 수 있는 초기 구현 단계입니다. 허용 목록이 비어 Live 조회는
+   비활성화돼 있으며 패키지는 미출시 상태입니다. 구현 승인 범위와 경계는
+   [#974](https://github.com/kpubdata-lab/kpubdata/issues/974)에 기록돼 있고, Live
+   자격 검증은 [kpubdata-mcp #11](https://github.com/kpubdata-lab/kpubdata-mcp/issues/11)에서
+   추적합니다.
 2. Live v0.1은 데이터셋별 이용 조건·AI 호스트 전송 조건을 확인하고, 승인된 후보를
    대상으로 설치·MCP 클라이언트·실API 검증을 마친 뒤 릴리스 판단을 합니다.
    Live 조회는 SDK의 공개 API를 사용하며 Engine 없이 실행됩니다.
@@ -55,15 +60,16 @@
   검증된 **이후에만**, MCP v0.2에서 명시적 `source=gold` 읽기 경로를 추가합니다.
   Engine 사설 DB·작업 디렉터리나 서버 프로세스에 MCP를 결합하지 않습니다.
 - 신규 provider/dataset 확장([#950](https://github.com/kpubdata-lab/kpubdata/issues/950)
-  등), 광범위한 catalogue 통합([#898](https://github.com/kpubdata-lab/kpubdata/issues/898)),
-  명명·편의 기능([#988](https://github.com/kpubdata-lab/kpubdata/issues/988))은
-  안전성 및 실제 사용자 수요와 동결 해제 근거가 확보될 때까지 보류합니다.
+  등)과 남은 catalogue 통합([#898](https://github.com/kpubdata-lab/kpubdata/issues/898))은
+  2026-12-19 동결 해제 이후 일반 검증 절차(실API·보안·이용 조건)를 따릅니다.
+  자격 증명 교체([#988](https://github.com/kpubdata-lab/kpubdata/issues/988))는 2026-12-19
+  [#1164](https://github.com/kpubdata-lab/kpubdata/pull/1164)로 완료됐습니다.
 
 ---
 
 ## 개발 3축
 
-| 축 | 설명 | 대표 이슈 |
+| 축 | 설명 | 기반 이슈(완료) |
 | :--- | :--- | :--- |
 | **Core** | 핵심 계약(contract), 스키마, 메타데이터, discovery 안정화 | #55, #57, #63 |
 | **Plugin Ecosystem** | entry-point plugin discovery, provider scaffolding 도구 | #112, #61 |
