@@ -61,16 +61,23 @@ def test_write_prunes_expired_and_malformed_entries(
     assert cache.get("fresh") == (b"new", "")
 
 
-def test_over_limit_evicts_oldest_entries_first(tmp_path: Path) -> None:
+def test_over_limit_evicts_oldest_entries_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Pin the clock so the JSON size of an entry cannot change between runs.
+    monkeypatch.setattr("kpubdata.transport.cache.time.time", lambda: 2_000_000_000.0)
     writer = ResponseCache(base_dir=tmp_path)
     writer.set("old", b"old", ttl_seconds=600)
     old_path = tmp_path / "old.json"
-    old_size = old_path.stat().st_size
     old_payload = json.loads(old_path.read_text(encoding="utf-8"))
     old_payload["created_at"] = 1.0
     old_path.write_text(json.dumps(old_payload), encoding="utf-8")
+    probe = ResponseCache(base_dir=tmp_path / "probe")
+    probe.set("new", b"new", ttl_seconds=600)
+    new_size = (probe.base_dir / "new.json").stat().st_size
+    old_size = old_path.stat().st_size
     # One entry fits, two do not.
-    cache = ResponseCache(base_dir=tmp_path, max_bytes=old_size)
+    cache = ResponseCache(base_dir=tmp_path, max_bytes=max(old_size, new_size))
 
     cache.set("new", b"new", ttl_seconds=600)
 
