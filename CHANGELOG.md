@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `KPubDataConfig.extra` and `KPubDataConfig.from_env(extra=...)` are deprecated and ignored. kpubdata does not read `extra`; it emits a `DeprecationWarning` when set to a non-empty dict and stays for at least one minor release (#841).
 
+### Fixed
+
+- `Dataset.list_all()` on a legacy or custom adapter now records the explicitly supplied starting `page` or `cursor` before the first request. If the provider returns that same token again, it raises `InvalidRequestError` before a second call instead of requesting it twice. The pagination-cycle error no longer includes the cursor value (#1168).
+- `CompositeProviderAdapter` falls back to the legacy adapter only when the spec key is missing (`DatasetNotFoundError`). A metadata construction error for an existing spec now propagates instead of being hidden as a legacy fallback (#1169).
+
+
 ## [0.11.2] — 2026-12-18
 
 ### Highlights
