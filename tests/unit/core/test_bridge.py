@@ -240,6 +240,43 @@ def test_call_raw_routes_by_owner(
     assert inner_raw == {"from": "inner"}
 
 
+def test_spec_metadata_failure_is_not_routed_to_legacy(
+    composite: CompositeProviderAdapter, inner: FakeInnerAdapter
+) -> None:
+    """A metadata failure for an existing spec must not fall back (#1169)."""
+    spec_ref = composite.spec_adapter.list_datasets()[0]
+    with patch.object(
+        composite.spec_adapter,
+        "get_dataset",
+        side_effect=RuntimeError("metadata construction failed"),
+    ):
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            composite.get_dataset(spec_ref.dataset_key)
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            composite.query_records(spec_ref, Query())
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            composite.get_schema(spec_ref)
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            composite.parse_raw(spec_ref, {})
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            composite.call_raw(spec_ref, "raw", {})
+        with pytest.raises(RuntimeError, match="metadata construction failed"):
+            _ = composite.supports_query_records_all(spec_ref.dataset_key)
+    assert inner.query_calls == []
+    assert inner.raw_calls == []
+
+
+def test_missing_spec_key_still_falls_back_to_legacy(
+    composite: CompositeProviderAdapter, inner: FakeInnerAdapter
+) -> None:
+    """Only a missing spec key falls back to the legacy adapter."""
+    ref = composite.get_dataset("air_quality")
+    assert ref.name == "대기오염"
+    batch = composite.query_records(ref, Query())
+    assert batch.items == [{"from": "inner"}]
+    assert inner.query_calls == ["air_quality"]
+
+
 def test_requires_api_key_or_semantics(inner: FakeInnerAdapter) -> None:
     """requires_api_key is logical OR."""
     no_key_spec = SpecDatasetAdapter("datago", [], SpecExecutor(FakeTransport(), FakeConfig()))

@@ -23,7 +23,7 @@ from typing import cast
 from kpubdata.core.executor import SpecDatasetAdapter
 from kpubdata.core.models import DatasetRef, Query, RecordBatch, SchemaDescriptor
 from kpubdata.core.protocol import ProviderAdapter
-from kpubdata.exceptions import UnsupportedCapabilityError
+from kpubdata.exceptions import DatasetNotFoundError, UnsupportedCapabilityError
 
 logger = logging.getLogger("kpubdata.core.bridge")
 
@@ -59,10 +59,15 @@ class CompositeProviderAdapter:
         return self._inner.name
 
     def _spec_owns(self, dataset_key: str) -> bool:
-        """Return whether this key is owned by spec."""
+        """Return whether this key is owned by spec.
+
+        Only a missing key falls back to the legacy adapter. A metadata
+        construction failure for an existing spec is propagated instead of
+        being hidden as an unsupported dataset (#1169).
+        """
         try:
             self._spec.get_dataset(dataset_key)
-        except Exception:
+        except DatasetNotFoundError:
             return False
         return True
 

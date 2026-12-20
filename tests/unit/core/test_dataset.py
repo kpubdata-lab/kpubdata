@@ -18,6 +18,7 @@ class MockAdapter:
         self.last_query: Query | None = None
         self.last_raw_op: str | None = None
         self.batches: list[RecordBatch] = []
+        self.queries: list[Query] = []
 
     @property
     def name(self) -> str:
@@ -49,6 +50,7 @@ class MockAdapter:
             Implementation may propagate exceptions from downstream dependencies.
         """
         self.last_query = query
+        self.queries.append(query)
         if self.batches:
             return self.batches.pop(0)
         return RecordBatch(items=[{"k": "v"}], dataset=dataset)
@@ -482,6 +484,72 @@ class TestDataset:
         # Should work with default max_pages
         batches = list(ds.list_all())
         assert len(batches) == 10
+
+    # #1168: an explicit starting page or cursor is tracked before the first request.
+    def test_list_all_explicit_page_cycle_stops_before_second_request(self) -> None:
+        adapter = MockAdapter()
+        dataset_ref = _ref()
+        adapter.batches = [
+            RecordBatch(items=[{"page": 5}], dataset=dataset_ref, next_page=5),
+            RecordBatch(items=[{"page": 6}], dataset=dataset_ref, next_page=None),
+        ]
+        ds = Dataset(ref=dataset_ref, adapter=adapter)
+
+        pages: list[RecordBatch] = []
+        with pytest.raises(InvalidRequestError, match="pagination cycle"):
+            for batch in ds.list_all(page=5):
+                pages.append(batch)
+
+        assert [batch.items for batch in pages] == [[{"page": 5}]]
+        assert len(adapter.queries) == 1
+        assert adapter.queries[0].page == 5
+
+    def test_list_all_explicit_cursor_cycle_stops_before_second_request(self) -> None:
+        adapter = MockAdapter()
+        dataset_ref = _ref()
+        adapter.batches = [
+            RecordBatch(items=[{"cursor": "a"}], dataset=dataset_ref, next_cursor="a"),
+            RecordBatch(items=[{"cursor": "b"}], dataset=dataset_ref, next_cursor=None),
+        ]
+        ds = Dataset(ref=dataset_ref, adapter=adapter)
+
+        batches: list[RecordBatch] = []
+        with pytest.raises(InvalidRequestError, match="pagination cycle"):
+            for batch in ds.list_all(cursor="a"):
+                batches.append(batch)
+
+        assert [batch.items for batch in batches] == [[{"cursor": "a"}]]
+        assert len(adapter.queries) == 1
+        assert adapter.queries[0].cursor == "a"
+
+    def test_list_all_explicit_page_advances_normally(self) -> None:
+        adapter = MockAdapter()
+        dataset_ref = _ref()
+        adapter.batches = [
+            RecordBatch(items=[{"page": 5}], dataset=dataset_ref, next_page=6),
+            RecordBatch(items=[{"page": 6}], dataset=dataset_ref, next_page=None),
+        ]
+        ds = Dataset(ref=dataset_ref, adapter=adapter)
+
+        batches = list(ds.list_all(page=5))
+
+        assert [batch.items[0]["page"] for batch in batches] == [5, 6]
+        assert [query.page for query in adapter.queries] == [5, 6]
+
+    def test_list_all_cursor_cycle_error_does_not_expose_cursor_value(self) -> None:
+        adapter = MockAdapter()
+        dataset_ref = _ref()
+        secret = "secret-token-value"
+        adapter.batches = [
+            RecordBatch(items=[{"cursor": "x"}], dataset=dataset_ref, next_cursor=secret),
+            RecordBatch(items=[{"cursor": "y"}], dataset=dataset_ref, next_cursor=secret),
+        ]
+        ds = Dataset(ref=dataset_ref, adapter=adapter)
+
+        with pytest.raises(InvalidRequestError, match="pagination cycle") as exc_info:
+            _ = list(ds.list_all())
+
+        assert secret not in str(exc_info.value)
 
     # Validates test_list_all_detects_immediate_cycle_from_first_page scenario.
     def test_list_all_detects_immediate_cycle_from_first_page(self) -> None:
