@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `API_SPEC.md` now describes the real `list_all()` result at an integrity stop: on a spec-backed dataset the default `partial=False` yields no page, and `partial=True` yields the pages read before the stop before raising `InvalidRequestError`. `max_pages` and the legacy path keep their existing behavior (#1171).
 - `ROADMAP.md`, `PRD.md` and `docs/product-family-architecture.md` now match the 2026-12-19 end of the feature freeze, closed issues, the single source for the SDK version, and the independent Engine and MCP boundaries (#1170).
+- `docs/governance/POLICY.md` records the owner's 2026-12-21 decision for #899: rotate API keys every 365 days and compare verification tools once a year.
 
 
 ## [0.11.2] — 2026-12-18
