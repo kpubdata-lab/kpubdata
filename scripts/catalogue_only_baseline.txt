@@ -13,7 +13,6 @@ bok.bond_yield_3y
 bok.money_supply
 bok.usd_krw
 datago.agri_price
-datago.airkorea_station_realtime
 datago.asos_daily
 datago.asos_hourly
 datago.bond_price

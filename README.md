@@ -14,7 +14,7 @@ KPubData SDK는 그 차이를 어댑터가 흡수해, 하나의 Python 인터페
 <!-- BEGIN: datasets -->
 
 - **spec 기반 데이터셋** 25종 — `make verify` 4단계 기계 검증 통과 (24종은 실API 검증 날짜까지 기록)
-- **catalogue 기반 데이터셋** 131종 (bok 4, datago 25, fds 1, kipris 1, korean 1, kosis 2, krx 3, law 3, localdata 56, lofin 6, neis 2, semas 17, seoul 7, sgis 3)
+- **catalogue 기반 데이터셋** 130종 (bok 4, datago 24, fds 1, kipris 1, korean 1, kosis 2, krx 3, law 3, localdata 56, lofin 6, neis 2, semas 17, seoul 7, sgis 3)
 
 > 이 수치는 `scripts/gen_readme_datasets.py`로 생성했다 — 직접 편집 금지. 데이터셋별 상태는 [SUPPORTED_DATA.md](./SUPPORTED_DATA.md).
 <!-- END: datasets -->

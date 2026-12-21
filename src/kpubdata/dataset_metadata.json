@@ -51,11 +51,6 @@
     "level": "live_verified",
     "verification": "live_verified"
   },
-  "datago.airkorea_station_realtime": {
-    "checked_on": null,
-    "level": "fixture_verified",
-    "verification": "fixture_verified"
-  },
   "datago.apt_rent": {
     "application": {
       "required": true,
