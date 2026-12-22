@@ -357,11 +357,49 @@ def _resolve_cache(cache: bool | ResponseCache) -> ResponseCache | None:
     return cache
 
 
+_CACHE_ENABLED_ENV = "KPUBDATA_CACHE_ENABLED"
+_LEGACY_CACHE_ENABLED_ENV = "KPUBDATA_CACHE"
+_CACHE_TTL_ENV = "KPUBDATA_CACHE_TTL_SECONDS"
+_LEGACY_CACHE_TTL_ENV = "KPUBDATA_CACHE_TTL"
+
+
+def _non_empty_env(name: str) -> str | None:
+    """Return an environment value, treating unset and empty as absent."""
+    value = os.environ.get(name)
+    if value is None or value == "":
+        return None
+    return value
+
+
+def _cache_enabled_from_env() -> bool:
+    """Read the cache switch from the new name, the legacy name, or both."""
+    enabled = _non_empty_env(_CACHE_ENABLED_ENV)
+    legacy = _non_empty_env(_LEGACY_CACHE_ENABLED_ENV)
+    if enabled is not None and legacy is not None and (enabled == "1") != (legacy == "1"):
+        raise ConfigError(
+            f"{_CACHE_ENABLED_ENV} and {_LEGACY_CACHE_ENABLED_ENV} disagree; "
+            "set one of them or give both the same value"
+        )
+    value = enabled if enabled is not None else legacy
+    return value == "1"
+
+
+def _parse_cache_ttl(name: str, raw_ttl: str) -> int:
+    """Parse one cache TTL environment value into a non-negative integer."""
+    try:
+        ttl = int(raw_ttl)
+    except ValueError as exc:
+        raise ConfigError(f"{name} must be an integer, got {raw_ttl!r}") from exc
+    if ttl < 0:
+        raise ConfigError(f"{name} must be an integer >= 0, got {raw_ttl!r}")
+    return ttl
+
+
 def _resolve_cache_from_env(cache_override: object) -> bool | ResponseCache:
     """Read environment variables to decide cache usage and storage location."""
     if cache_override is not _UNSET:
         return cast(bool | ResponseCache, cache_override)
-    if os.environ.get("KPUBDATA_CACHE") != "1":
+    if not _cache_enabled_from_env():
         return False
     cache_dir = os.environ.get("KPUBDATA_CACHE_DIR")
     if cache_dir:
@@ -373,13 +411,17 @@ def _resolve_cache_ttl(ttl_override: object) -> int:
     """Read the cache TTL in seconds from the environment when not overridden."""
     if ttl_override is not _UNSET:
         return cast(int, ttl_override)
-    raw_ttl = os.environ.get("KPUBDATA_CACHE_TTL")
-    if raw_ttl is None or raw_ttl == "":
-        return 86400
-    try:
-        ttl = int(raw_ttl)
-    except ValueError as exc:
-        raise ConfigError(f"KPUBDATA_CACHE_TTL must be an integer, got {raw_ttl!r}") from exc
-    if ttl < 0:
-        raise ConfigError(f"KPUBDATA_CACHE_TTL must be an integer >= 0, got {raw_ttl!r}")
-    return ttl
+    raw_ttl = _non_empty_env(_CACHE_TTL_ENV)
+    raw_legacy = _non_empty_env(_LEGACY_CACHE_TTL_ENV)
+    ttl = _parse_cache_ttl(_CACHE_TTL_ENV, raw_ttl) if raw_ttl is not None else None
+    legacy = _parse_cache_ttl(_LEGACY_CACHE_TTL_ENV, raw_legacy) if raw_legacy is not None else None
+    if ttl is not None and legacy is not None and ttl != legacy:
+        raise ConfigError(
+            f"{_CACHE_TTL_ENV} and {_LEGACY_CACHE_TTL_ENV} disagree; "
+            "set one of them or give both the same value"
+        )
+    if ttl is not None:
+        return ttl
+    if legacy is not None:
+        return legacy
+    return 86400

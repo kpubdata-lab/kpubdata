@@ -1,9 +1,10 @@
 # Environment variables — KPubData SDK
 
-This page documents the **current implemented names**. It is for users of the
-standalone Python SDK. The names here are not a proposal to rename your existing
-settings: a separate post-MVP issue, [#988](https://github.com/kpubdata-lab/kpubdata/issues/988),
-covers possible readability improvements and backward-compatible migration.
+This page documents the **current implemented names** and the naming policy
+decided in [#988](https://github.com/kpubdata-lab/kpubdata/issues/988). It is
+for users of the standalone Python SDK. Existing names keep working; the cache
+settings gained explicit aliases that state what they control and the unit they
+use.
 
 ## Provider API credentials
 
@@ -54,17 +55,52 @@ must not be mistaken for verification of another user's key.
 
 | Name | Meaning | Current value and default |
 | --- | --- | --- |
-| `KPUBDATA_CACHE` | Enable the response cache when using `Client.from_env()` | Exactly `1` enables it; any other value, including `true` or `yes`, leaves it off (the default) |
-| `KPUBDATA_CACHE_DIR` | Local response-cache directory | Optional; ignored unless `KPUBDATA_CACHE=1` |
-| `KPUBDATA_CACHE_TTL` | Cache lifetime **in seconds** | Integer, default `86400` (24 hours); an empty value means the default, a non-integer raises `ConfigError` |
+| `KPUBDATA_CACHE_ENABLED` | Enable the response cache when using `Client.from_env()` | Exactly `1` enables it; any other value, including `true` or `yes`, leaves it off (the default) |
+| `KPUBDATA_CACHE` | Legacy alias of `KPUBDATA_CACHE_ENABLED` | Same `1`-only rule; still supported |
+| `KPUBDATA_CACHE_DIR` | Local response-cache directory | Optional; ignored unless the cache is enabled |
+| `KPUBDATA_CACHE_TTL_SECONDS` | Cache lifetime **in seconds** | Integer, default `86400` (24 hours); an empty value means the default, a non-integer or negative value raises `ConfigError` |
+| `KPUBDATA_CACHE_TTL` | Legacy alias of `KPUBDATA_CACHE_TTL_SECONDS` | Same rules; still supported |
 
-These three are read only by `Client.from_env()`. A plain `Client()` ignores them,
-and an explicit `cache` or `cache_ttl_seconds` argument wins over them.
+The preferred names are `KPUBDATA_CACHE_ENABLED` and
+`KPUBDATA_CACHE_TTL_SECONDS`. If both a preferred name and its legacy alias hold
+non-empty values, equal values are accepted and differing values raise
+`ConfigError`; one value is never silently ignored. An empty value counts as
+unset, so the other alias still applies.
+
+These cache settings are read only by `Client.from_env()`. A plain `Client()`
+ignores them, and an explicit `cache` or `cache_ttl_seconds` argument wins over
+them, including over a conflict in the environment.
 
 The API constructor has corresponding explicit arguments such as
-`cache_ttl_seconds`. The environment variable retains its current
-`KPUBDATA_CACHE_TTL` name for compatibility. See
-[cache usage](caching.md) and [CLI options](cli.md).
+`cache_ttl_seconds`. See [cache usage](caching.md) and [CLI options](cli.md).
+
+## Naming standard and deprecation
+
+The standard fixed in #988 is:
+
+- SDK-owned settings start with `KPUBDATA_`. Provider credentials use
+  `KPUBDATA_<PROVIDER>_API_KEY`.
+- A duration states its unit in the name (`_SECONDS`).
+- A boolean switch is read as exactly `1`; other values leave it off.
+- `KPUBDATA_SGIS_API_KEY` stays as it is: the value is SGIS's consumer key, and
+  the uniform `<PROVIDER>_API_KEY` pattern outweighs matching the paired
+  `KPUBDATA_SGIS_CONSUMER_SECRET` name.
+- The legacy `<PROVIDER>_API_KEY` fallback stays supported after
+  `KPUBDATA_<PROVIDER>_API_KEY`. It will not be removed without a deprecation
+  notice in a minor release. The legacy cache aliases follow the same policy.
+
+Migration for the cache names is a rename; both sides of the old name keep
+working during the transition:
+
+```bash
+# Before
+export KPUBDATA_CACHE=1
+export KPUBDATA_CACHE_TTL=3600
+
+# Preferred
+export KPUBDATA_CACHE_ENABLED=1
+export KPUBDATA_CACHE_TTL_SECONDS=3600
+```
 
 The existing `KPUBDATA_<PROVIDER>_EXTRA_HOSTS` setting extends that provider's
 credential destination allowlist. Its value is a comma- or whitespace-separated

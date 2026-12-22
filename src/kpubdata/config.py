@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import warnings
 from dataclasses import dataclass, field
 
 from kpubdata.exceptions import ConfigError
@@ -40,6 +41,16 @@ class KPubDataConfig:
     #: When False, only ``provider_keys`` is consulted; environment variables are
     #: never read for credentials (#694).
     env_fallback: bool = True
+
+    def __post_init__(self) -> None:
+        """Warn when a caller fills ``extra``, which kpubdata never reads (#841)."""
+        if self.extra:
+            warnings.warn(
+                "KPubDataConfig.extra is deprecated and ignored; it will be removed "
+                "in a later minor release (#841).",
+                DeprecationWarning,
+                stacklevel=2,
+            )
 
     def __repr__(self) -> str:
         """Return a concise debug representation that exposes no secrets."""
@@ -126,7 +137,8 @@ class KPubDataConfig:
 
         Scans for the KPUBDATA_*_API_KEY pattern. Overrides are passed only
         through explicit parameters (#276) — ``**kwargs: Any`` bypassed type
-        safety and was dropped.
+        safety and was dropped. The ``extra`` parameter is deprecated and
+        ignored (#841); it is kept for one minor release.
         """
         scanned_keys: dict[str, str] = {}
         for env_name, env_value in os.environ.items():

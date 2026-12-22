@@ -86,7 +86,11 @@ client = Client(
 - `cache: bool | ResponseCache = False`
   - `False`: disable cache (default)
   - `True`: use default disk cache directory
-  - `ResponseCache(...)`: use a caller-supplied cache instance
+  - `ResponseCache(...)`: use a caller-supplied cache instance.
+    `ResponseCache(base_dir=..., max_bytes=...)` bounds the cache on disk
+    (default 256 MiB). Each successful write deletes expired entries, then the
+    oldest entries until the total fits. A negative or non-integer `max_bytes`
+    raises `ValueError`; `0` stores nothing.
 - `cache_ttl_seconds: int = 86400`
 - `env_keys: bool = True`
   - `True`: a provider missing from `provider_keys` is looked up in the
@@ -114,9 +118,12 @@ client = Client.from_env()
 
 `Client.from_env()` additionally honors:
 
-- `KPUBDATA_CACHE=1`
+- `KPUBDATA_CACHE_ENABLED=1` (legacy alias: `KPUBDATA_CACHE=1`)
 - `KPUBDATA_CACHE_DIR=/custom/cache/path`
-- `KPUBDATA_CACHE_TTL=3600`
+- `KPUBDATA_CACHE_TTL_SECONDS=3600` (legacy alias: `KPUBDATA_CACHE_TTL=3600`)
+
+When a preferred name and its legacy alias are both set to non-empty values,
+differing values raise `ConfigError` instead of silently ignoring one.
 
 ### Closing
 
@@ -355,11 +362,22 @@ except IncompleteListError as error:
     print(f"kept {error.pages} page(s); stopped by {error.__cause__!r}")
 ```
 
-`IncompleteListError` covers a failed request only. A listing that stops at
-`max_pages`, or because the provider repeats a page, still ends with
-`InvalidRequestError` after the pages it read, with or without `partial`. Because
-`partial` is now an option of `list_all()`, it can no longer be sent as a provider
-filter of that name through `list_all()`.
+`IncompleteListError` covers a failed request only. A listing that a safety guard
+stops ends with `InvalidRequestError` instead, and how much it returned depends on
+the path (#1171):
+
+| Stop | legacy (catalog) path | spec-backed, `partial=False` | spec-backed, `partial=True` |
+|---|---|---|---|
+| reached `max_pages` | the pages read are yielded | the pages read are yielded | the pages read are yielded |
+| provider repeats a page, or 3 empty pages in a row | the pages read before the offending page are yielded | **no page is yielded** | the pages read before the offending page are yielded |
+
+On a spec-backed dataset the default `partial=False` yields nothing when the
+integrity guard stops the walk, because the columns are cast over every page
+together (#481, #965). A caller that needs the pages read before the guard must ask
+for `partial=True`. Only a repeated-page or empty-page stop is reported this way:
+`partial=True` still raises `IncompleteListError` for a failed request.
+Because `partial` is now an option of `list_all()`, it can no longer be sent as a
+provider filter of that name through `list_all()`.
 
 Dataset metadata may expose provider-specific pagination styles through
 `DatasetRef.query_support.pagination`, including `offset`, `cursor`, and
@@ -423,6 +441,33 @@ custom adapter behavior is unchanged.
 Configured-key precedence applies to the exact declared authentication parameter
 name. Additional raw parameter names keep their existing case-sensitive spelling;
 this does not certify how every provider interprets differently cased duplicates.
+
+### Parsing a saved payload
+
+```python
+raw = dataset.call_raw(LAWD_CD="11680", DEAL_YMD="202503")
+batch = dataset.parse_raw(raw)
+```
+
+`Dataset.parse_raw(payload: Mapping[str, object]) -> RecordBatch` turns an
+already-received payload into the `RecordBatch` that `list()` would return for
+it, with no request and no credential lookup. It is for spec-backed datasets;
+on other datasets it raises `UnsupportedCapabilityError`.
+
+It applies the same envelope check, item extraction, field normalization and
+total-count reading as `list()`:
+
+- a provider error code raises the same canonical error (`AuthError`,
+  `RateLimitError`, `ProviderResponseError`, ...) as `list()`, with the same
+  `provider_code`;
+- a payload that is not a mapping, or whose envelope does not carry the
+  declared error-code path, raises `ParseError`;
+- otherwise it returns a `RecordBatch` with the normalized `items`, `total_count`
+  when the envelope advertises one, `validation` and `raw` set to the payload;
+- `meta` is empty and `next_page` is `None`, because no request or page
+  parameters were given.
+
+The payload is not modified.
 
 ## 4a. Reachability probe
 
@@ -540,6 +585,14 @@ the schema is unknown, not that the dataset has no fields.
 
 Returns provider-native payload / response object.
 
+### `parse_raw()`
+
+Returns a `RecordBatch` built from a saved payload, with no request. On a
+spec-backed dataset it applies the same envelope errors, normalization and total
+count as `list()`; a payload that is not a mapping or does not carry the declared
+envelope error-code path raises `ParseError`. Other datasets raise
+`UnsupportedCapabilityError`.
+
 ## 7. Public API promises
 
 KPubData SDK promises stability for:
@@ -549,10 +602,11 @@ KPubData SDK promises stability for:
 - `Client.probe()` / `Client.probe_all()`, `ProbeResult`, `PROBE_STATUSES`
 - dataset discovery methods
 - `find_spec()` / `discover_specs()` and the `SpecDefinition` they return (#913), limited to the attributes listed under *Spec definitions* below
-- `Dataset.list/list_all/schema/call_raw`
+- `Dataset.list/list_all/schema/call_raw/parse_raw`
 - canonical model classes
 - canonical error types, each error's `code` and the keys of `to_dict()`
 - `SENSITIVE_PARAM_KEYS`: the parameter and header names kpubdata masks as credentials (casefolded, matched exactly). Names are only added
+- the serialization schema and the export surface defined in *Serialization and export surface* below (#841)
 
 ### Errors
 
@@ -586,6 +640,65 @@ KPubData SDK does **not** promise stability for:
 - internal adapter helper functions
 - internal transport implementation details
 - provider-specific metadata layout beyond documented keys
+
+### Serialization and export surface (#841)
+
+The public names are the ones in `kpubdata.__all__`. Adding a name to it is a
+compatible change; removing or renaming one is a breaking change. These types
+are public with the stated limit, whether or not they are in `__all__`:
+
+| Type | Where it comes from | Stability promise |
+| --- | --- | --- |
+| `Dataset` | returned by `Client.dataset()`; import path `kpubdata.core.dataset` | public as the bound dataset object: `ref`, `id`, `name`, `provider`, `operations`, and the methods in section 4. The constructor is not public. Not re-exported from `kpubdata`; adding that export later is compatible |
+| `ValidationReport` | `RecordBatch.validation`; import path `kpubdata.core.models` | public canonical model type: `ok`, `issues`, `issues_of()`, `to_dict()`. Not re-exported from `kpubdata` |
+| `ResponseCache` | `Client(cache=...)`; import path `kpubdata.transport.cache` | public only where documented in section 2: the constructor `(base_dir=None, max_bytes=...)`, `base_dir`, `max_bytes` and `clear()`. Other members are internal transport details |
+| `SpecDefinition` | `find_spec()`, `discover_specs()` | public only for the attributes listed under *Spec definitions* in section 3 |
+| `find_spec()` | `kpubdata` | returns `SpecDefinition | None`; `None` means no spec has that id or key |
+| `discover_specs()` | `kpubdata` | returns `list[SpecDefinition]` |
+
+`KPubDataConfig.extra` and `KPubDataConfig.from_env(extra=...)` are deprecated
+(#841). Nothing in kpubdata reads `extra`. It stays for at least one minor
+release, emits a `DeprecationWarning` when set to a non-empty dict, and is
+ignored on the next major or breaking minor release. New code must not use it.
+
+#### Serialization schema
+
+`DatasetRef.to_dict()` returns a JSON-serialisable dict with the fixed key list
+in [`docs/compatibility.md`](./docs/compatibility.md) §3: every key is always
+present, and `None` means "nothing declared" (unknown), never "none needed" or
+"no restrictions". Adding a key is compatible; removing a key or changing its
+meaning is breaking. Strings are plain UTF-8 JSON values; enums are their
+string values; sets and `frozenset` values are sorted lists.
+
+- `request_parameters` is a list of parameter objects in spec or catalogue
+  declaration order (not sorted). Each has `name` (the name a caller passes; the
+  spec alias when one is declared), `required` (bool) and `type` (string), and
+  optionally `api_name` (the provider's original name when it differs from
+  `name`), `description`, `example` and `enum` (list of allowed values).
+  `None` means the dataset declares no request parameters.
+- `application` is `{"required": bool, "url": str | None}` from the spec or
+  catalogue, or from `dataset_metadata.json` when the spec has none; `None` when
+  unrecorded. `verified_at` is an ISO `YYYY-MM-DD` date or `None`.
+- `status` is a `DatasetStatus` value recorded in the shipped status table
+  (`dataset_status.json` / `SUPPORTED_DATA.md`). It is what was last recorded,
+  not a live call — `Client.probe()` makes the call. `None` when the dataset is
+  not listed. `verification` separates the verification axis from an
+  application requirement and stays fixed while an application is pending;
+  `application_requirement` records `required`, `not_required` or `unknown`,
+  and `unknown` is not "none needed". See section 3 for the value lists.
+
+`ValidationReport.to_dict()` returns `{"ok": bool, "issues": [...]}`. Each issue
+has `field`, `kind` (`uncastable`, `missing` or `undeclared`), `declared_type`,
+`failed_count`, `sample_values` (list), `non_null_count` and `null_count`, with
+every key always present.
+
+#### Deprecation policy
+
+Something that leaves the public surface is not deleted at once. It is announced
+in `CHANGELOG.md` under `## [Unreleased]`, emits a `DeprecationWarning` where the
+library can do so, and stays for at least one minor release before removal.
+Removal is a breaking change and follows the procedure in
+[`docs/compatibility.md`](./docs/compatibility.md) §4.
 
 ## 8. Anti-goals for the API surface
 

@@ -40,8 +40,8 @@ client = Client(cache=cache, cache_ttl_seconds=1800)
 ### 환경 변수로 켜기
 
 ```bash
-export KPUBDATA_CACHE=1
-export KPUBDATA_CACHE_TTL=3600
+export KPUBDATA_CACHE_ENABLED=1
+export KPUBDATA_CACHE_TTL_SECONDS=3600
 export KPUBDATA_CACHE_DIR="$HOME/.cache/kpubdata/responses"
 ```
 
@@ -57,9 +57,13 @@ client = Client.from_env()
 
 | 변수 | 의미 | 기본값 |
 | :--- | :--- | :--- |
-| `KPUBDATA_CACHE` | `1`이면 캐시 활성화 | 비활성화 |
+| `KPUBDATA_CACHE_ENABLED` | `1`이면 캐시 활성화 | 비활성화 |
 | `KPUBDATA_CACHE_DIR` | 캐시 디렉터리 경로 | 플랫폼 기본 경로 |
-| `KPUBDATA_CACHE_TTL` | 캐시 TTL(초) | `86400` |
+| `KPUBDATA_CACHE_TTL_SECONDS` | 캐시 TTL(초) | `86400` |
+
+예전 이름 `KPUBDATA_CACHE`와 `KPUBDATA_CACHE_TTL`도 계속 인식합니다. 새 이름과
+예전 이름을 둘 다 설정했는데 값이 다르면 `ConfigError`를 냅니다. 자세한 규칙은
+[환경변수 안내](environment-variables.md)를 참고하세요.
 
 ## 캐시 디렉터리
 
@@ -75,6 +79,17 @@ client = Client.from_env()
 - 각 엔트리는 `created_at + ttl_seconds`가 지나면 만료됩니다.
 - 만료된 엔트리는 읽는 시점에 자동으로 무시되고 삭제됩니다.
 - 필요하면 `clear_expired()`로 만료된 파일만 정리할 수 있습니다.
+
+## 디스크 상한과 정리
+
+캐시 파일의 전체 크기는 기본 **256 MiB**(`DEFAULT_MAX_CACHE_BYTES`)로 제한됩니다.
+`ResponseCache(base_dir=..., max_bytes=...)`로 바꿀 수 있고, `0`이면 아무것도 저장하지 않습니다.
+
+- 쓰기가 성공할 때마다 캐시 디렉터리를 검사합니다.
+- 먼저 만료되었거나 손상된 항목을 삭제합니다.
+- 남은 파일의 크기 합이 `max_bytes`를 넘으면 `created_at`이 오래된 항목부터 삭제해 상한 이하로 맞춥니다.
+- 디렉터리의 다른 파일(txt 등)은 건드리지 않습니다.
+- 이 검사는 캐시 쓰기에 대해서만 수행하며, 만료 항목은 읽을 때도 즉시 삭제됩니다.
 
 ## 캐시 비우기
 

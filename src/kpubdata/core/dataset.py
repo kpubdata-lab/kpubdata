@@ -281,15 +281,19 @@ class Dataset:
             },
         )
         page_kwargs = dict(kwargs)
+        # Record the starting page or cursor the first request will use, so a
+        # provider that echoes it back is stopped before the second request (#1168).
+        start_query = _build_query(page_kwargs)
+        if start_query.cursor is not None:
+            seen_cursors.add(start_query.cursor)
+        elif start_query.page is not None:
+            seen_pages.add(start_query.page)
+        else:
+            seen_pages.add(1)  # We implicitly requested page 1
+            seen_cursors.add("")  # We implicitly requested with no cursor
         batch = self.list(**page_kwargs)
         yield batch
         page_index = 1
-
-        # Mark the first request as seen to detect immediate cycles
-        # The first request always uses default pagination (page 1 or no cursor)
-        if page_kwargs.get("page") is None and page_kwargs.get("cursor") is None:
-            seen_pages.add(1)  # We implicitly requested page 1
-            seen_cursors.add("")  # We implicitly requested with no cursor
 
         # Check for empty batch
         if not batch.items:
@@ -319,8 +323,8 @@ class Dataset:
                 # Check if we've already used this cursor
                 if batch.next_cursor in seen_cursors:
                     raise InvalidRequestError(
-                        f"Detected pagination cycle: cursor '{batch.next_cursor}' "
-                        "was already requested. "
+                        "Detected pagination cycle: a cursor that was already "
+                        "requested was returned again. "
                         "This may indicate a bug in the provider API pagination logic.",
                         provider=self._ref.provider,
                         dataset_id=self._ref.id,
@@ -408,6 +412,35 @@ class Dataset:
             extra={"dataset_id": self._ref.id, "provider": self._ref.provider},
         )
         return self._adapter.get_schema(self._ref)
+
+    def parse_raw(self, payload: Mapping[str, object]) -> RecordBatch:
+        """Parse an already-received payload into a RecordBatch, with no request.
+
+        Applies the same envelope check, item extraction and field
+        normalization that ``list()`` applies, so a provider error code raises
+        the same canonical error it raises on a live query. A payload that is
+        not a mapping, or whose envelope does not match the spec, raises
+        ``ParseError``.
+
+        Raises:
+            UnsupportedCapabilityError: If this dataset is not spec-backed.
+            ParseError: If the payload is not a mapping or does not match the
+                spec's envelope structure.
+        """
+
+        parse = getattr(self._adapter, "parse_raw", None)
+        logger.debug(
+            "Dataset.parse_raw dispatching",
+            extra={"dataset_id": self._ref.id, "provider": self._ref.provider},
+        )
+        if not callable(parse):
+            raise UnsupportedCapabilityError(
+                f"Dataset does not support parse_raw: {self._ref.id}",
+                provider=self._ref.provider,
+                dataset_id=self._ref.id,
+                operation="parse_raw",
+            )
+        return cast(RecordBatch, parse(self._ref, payload))
 
     def call_raw(self, operation: str, **params: object) -> object:
         """Execute provider-specific operation without canonical normalization.

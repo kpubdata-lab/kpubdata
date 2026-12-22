@@ -9,9 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `API_SPEC.md` now defines the serialization schema (`DatasetRef.to_dict()`, `ValidationReport.to_dict()`, `request_parameters` order and keys, status meanings), the export surface of `Dataset`, `ValidationReport`, `ResponseCache`, `SpecDefinition` and `find_spec()`, and the deprecation policy (#841).
+- `Client.from_env()` accepts `KPUBDATA_CACHE_ENABLED` and `KPUBDATA_CACHE_TTL_SECONDS` as the preferred cache settings. The old names `KPUBDATA_CACHE` and `KPUBDATA_CACHE_TTL` still work; when both names are set to non-empty values that disagree, `Client.from_env()` raises `ConfigError` instead of silently ignoring one (#988).
+- `ResponseCache` now bounds its disk use (default 256 MiB, `max_bytes=...`). After each successful write it removes expired and malformed entries, then the oldest entries until the total fits (#973).
+- `kpubdata fetch --all` accepts `--max-pages N` as an explicit name for the page cap, and still accepts `-p max_pages=N` (#973). Giving the cap both ways, or giving `--max-pages` without `--all`, is an `InvalidRequestError`.
+- `Dataset.parse_raw(payload)` parses a saved response payload into a `RecordBatch` without sending a request or reading a credential (#914). On a spec-backed dataset it applies the same envelope error check, field normalization and total count as `list()`: a provider error code raises the same canonical error with the same `provider_code`, and a payload that is not a mapping or does not carry the declared envelope error-code path raises `ParseError`. Other datasets raise `UnsupportedCapabilityError`. `meta` is empty and `next_page` is `None`, because no request or page parameters were given; the payload is not modified.
 - Seoul subway station lists (`seoul.subway_stations_by_line`, OA-15442) and station coordinates (`seoul.subway_station_master`, OA-21232) are available as spec datasets (#1147).
 - The spec executor runs the `seoul_service_row` envelope, path-segment keys with `index_range` pagination, and Seoul `INFO-*`/`ERROR-*` error-code mapping (#1147).
 - Fixtures for path-segment credentials record a `{key}` placeholder in `meta.json`, so replay matches without storing the key (#1147).
+
+### Deprecated
+
+- `KPubDataConfig.extra` and `KPubDataConfig.from_env(extra=...)` are deprecated and ignored. kpubdata does not read `extra`; it emits a `DeprecationWarning` when set to a non-empty dict and stays for at least one minor release (#841).
+
+### Fixed
+
+- `Dataset.list_all()` on a legacy or custom adapter now records the explicitly supplied starting `page` or `cursor` before the first request. If the provider returns that same token again, it raises `InvalidRequestError` before a second call instead of requesting it twice. The pagination-cycle error no longer includes the cursor value (#1168).
+- `CompositeProviderAdapter` falls back to the legacy adapter only when the spec key is missing (`DatasetNotFoundError`). A metadata construction error for an existing spec now propagates instead of being hidden as a legacy fallback (#1169).
+
+### Changed
+
+- `API_SPEC.md` now describes the real `list_all()` result at an integrity stop: on a spec-backed dataset the default `partial=False` yields no page, and `partial=True` yields the pages read before the stop before raising `InvalidRequestError`. `max_pages` and the legacy path keep their existing behavior (#1171).
+- `ROADMAP.md`, `PRD.md` and `docs/product-family-architecture.md` now match the 2026-12-19 end of the feature freeze, closed issues, the single source for the SDK version, and the independent Engine and MCP boundaries (#1170).
+- `docs/governance/POLICY.md` records the owner's 2026-12-21 decision for #899: rotate API keys every 365 days and compare verification tools once a year.
 
 ### Security
 

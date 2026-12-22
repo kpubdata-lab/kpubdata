@@ -24,7 +24,7 @@ import json
 import logging
 import re
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from types import MappingProxyType
@@ -111,6 +111,15 @@ def _dot_get(payload: object, path: str | None) -> object | None:
         if current is None:
             return None
     return current
+
+
+@dataclass(frozen=True, slots=True)
+class _ProviderPage:
+    """One request/response round-trip before column casting."""
+
+    payload: dict[str, object]
+    provenance: dict[str, object]
+    staged: list[dict[str, object]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1106,6 +1115,22 @@ class SpecExecutor:
         staged = SpecExecutor._stage_fields(spec, items)
         return SpecExecutor._finalize_casting(spec, staged)
 
+    def _fetch_page(
+        self, spec: SpecDefinition, query: Query, format_hint: str | None = None
+    ) -> _ProviderPage:
+        """Request one page and return its payload, provenance and staged rows.
+
+        Internal interface for ``SpecDatasetAdapter.query_records_all``. It runs
+        the same envelope check, parameter assembly, request, error check, item
+        extraction and stage-1 normalization as ``query()``.
+        """
+        self._require_supported_envelope(spec)
+        params = self.build_params(spec, query, format_hint=format_hint)
+        payload, provenance = self._request(spec, params, query=query)
+        self._check_error(spec, payload)
+        staged = self._stage_fields(spec, self._extract_items(spec, payload))
+        return _ProviderPage(payload=payload, provenance=provenance, staged=staged)
+
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -1141,6 +1166,52 @@ class SpecExecutor:
             meta=meta,
             validation=validation,
             raw=payload,
+        )
+
+    def parse_payload(
+        self,
+        spec: SpecDefinition,
+        dataset: DatasetRef,
+        payload: Mapping[str, object],
+    ) -> RecordBatch:
+        """Build the RecordBatch a query would return from an already-received payload (#914).
+
+        Makes no request. The envelope error check, item extraction, field
+        normalization and total count are the same ones ``query()`` runs, so a
+        provider error code raises the same canonical error it raises on a live
+        query. A payload that is not a mapping, or whose envelope does not carry
+        the declared error code path, raises ``ParseError``.
+
+        ``next_page`` is ``None``: the payload does not say which page produced
+        it, and no query parameters are given here.
+        """
+        self._require_supported_envelope(spec)
+        if not isinstance(payload, Mapping):
+            msg = f"{spec.id}: 응답 페이로드가 객체가 아닙니다({type(payload).__name__})."
+            raise ParseError(msg, provider=spec.provider, dataset_id=spec.id)
+        payload_dict = dict(payload)
+        try:
+            self._check_error(spec, payload_dict)
+        except ProviderResponseError as exc:
+            # A provider error code carries provider_code; a payload that lacks the
+            # declared code path has none and is a structural mismatch.
+            if exc.provider_code is None and exc.status_code is None:
+                msg = (
+                    f"{spec.id}: 응답 구조가 spec과 맞지 않습니다"
+                    f"({spec.response.error.code_path!r})."
+                )
+                raise ParseError(msg, provider=spec.provider, dataset_id=spec.id) from exc
+            raise
+
+        items, validation = self._normalize_fields(spec, self._extract_items(spec, payload_dict))
+        total_count = self._extract_total_count(spec, payload_dict)
+        return RecordBatch(
+            items=items,
+            dataset=dataset,
+            total_count=total_count,
+            meta={},
+            validation=validation,
+            raw=payload_dict,
         )
 
     def fetch(
@@ -1594,20 +1665,15 @@ class SpecDatasetAdapter:
 
             while True:
                 try:
-                    self._executor._require_supported_envelope(spec)
-                    params = self._executor.build_params(spec, page_query, format_hint=None)
-                    payload, provenance = self._executor._request(spec, params, query=page_query)
-                    self._executor._check_error(spec, payload)
-                    staged = self._executor._stage_fields(
-                        spec, self._executor._extract_items(spec, payload)
-                    )
+                    page = self._executor._fetch_page(spec, page_query)
+                    payload, provenance, staged = page.payload, page.provenance, page.staged
                 except PublicDataError as error:
                     if not partial or not len(spool):
                         raise
                     # Keep what was read (#876): cast and yield it, then raise.
                     failure = error
                     break
-                page_count = self._executor._extract_total_count(spec, payload)
+                page_count = extract_total_count(spec, payload)
                 if total_count is None:
                     total_count = page_count
                 next_page = _next_page(spec, page_query, page_count, len(staged))
@@ -1659,7 +1725,7 @@ class SpecDatasetAdapter:
                 # The page's own report runs on a copy, so it cannot disturb the
                 # global decision applied to the rows that are yielded.
                 page_copy = [dict(record) for record in fetched.staged]
-                _, page_validation = self._executor._finalize_casting(spec, page_copy)
+                _, page_validation = SpecExecutor._finalize_casting(spec, page_copy)
                 decision.apply(fetched.staged)
                 yield RecordBatch(
                     items=fetched.staged,
@@ -1690,6 +1756,14 @@ class SpecDatasetAdapter:
                 provider=self._provider,
                 dataset_id=dataset.id,
             )
+
+    def parse_raw(self, dataset: DatasetRef, payload: Mapping[str, object]) -> RecordBatch:
+        """Parse a saved response payload into a RecordBatch without a request (#914)."""
+        spec = self._specs.get(dataset.dataset_key)
+        if spec is None:
+            msg = f"Unknown dataset key for spec adapter: {dataset.id}"
+            raise DatasetNotFoundError(msg, provider=self._provider, dataset_id=dataset.id)
+        return self._executor.parse_payload(spec, dataset, payload)
 
     def get_schema(self, dataset: DatasetRef) -> SchemaDescriptor | None:
         """The schema a spec declares in ``fields``, in declaration order (#643).

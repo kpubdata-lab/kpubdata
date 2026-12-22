@@ -107,13 +107,13 @@ kpubdata fetch localdata.general_restaurant --page 1 --page-size 20
 kpubdata fetch lofin.expenditure_budget -p fyr=2024 --all --format table
 ```
 
-`--all` 은 `dataset.list_all()` 을 사용하며, 기본 안전 상한은 1,000페이지입니다. 상한까지 읽은 뒤에도 다음 페이지가 있으면 명령은 잘린 결과를 성공으로 출력하지 않고 오류로 끝납니다. 다른 양의 정수 상한을 지정하려면 `-p max_pages=N` 을 사용합니다.
+`--all` 은 `dataset.list_all()` 을 사용하며, 기본 안전 상한은 1,000페이지입니다. 상한까지 읽은 뒤에도 다음 페이지가 있으면 명령은 잘린 결과를 성공으로 출력하지 않고 오류로 끝납니다. 다른 양의 정수 상한을 지정하려면 `--max-pages N` 을 사용합니다.
 
 ```bash
-kpubdata fetch lofin.expenditure_budget -p fyr=2024 -p max_pages=250 --all --format table
+kpubdata fetch lofin.expenditure_budget -p fyr=2024 --all --max-pages 250 --format table
 ```
 
-`--all` 에서 `max_pages` 는 SDK 페이지네이션 옵션으로 예약되어 Provider 필터로 전달되지 않습니다. 나머지 `-p` 값은 `list_all()` 조회 인자로 전달되며, `partial` 은 이 CLI 명령에서 지원하지 않습니다. `--all` 이 없으면 `-p` 값은 단일 페이지 `dataset.list()` 호출 인자로 전달됩니다.
+`-p max_pages=N` 도 계속 동작합니다. `--max-pages` 와 `-p max_pages=` 를 함께 주면 오류로 끝나며, `--max-pages` 는 `--all` 없이 쓸 수 없습니다. `--all` 에서 `max_pages` 는 SDK 페이지네이션 옵션으로 예약되어 Provider 필터로 전달되지 않습니다. 나머지 `-p` 값은 `list_all()` 조회 인자로 전달되며, `partial` 은 이 CLI 명령에서 지원하지 않습니다. `--all` 이 없으면 `-p` 값은 단일 페이지 `dataset.list()` 호출 인자로 전달됩니다.
 
 출력 형식은 다음을 지원합니다.
 
@@ -178,9 +178,9 @@ CLI도 `Client.from_env()`와 동일한 환경 변수 규칙을 따릅니다. �
 | :--- | :--- |
 | `KPUBDATA_<PROVIDER>_API_KEY` | Provider API 키를 읽습니다. |
 | `<PROVIDER>_API_KEY` | Provider API 키의 fallback 이름입니다. |
-| `KPUBDATA_CACHE=1` | CLI에서 `--cache`를 주지 않아도 캐시를 활성화합니다. |
+| `KPUBDATA_CACHE_ENABLED=1` | CLI에서 `--cache`를 주지 않아도 캐시를 활성화합니다. 예전 이름 `KPUBDATA_CACHE=1`도 계속 동작합니다. |
 | `KPUBDATA_CACHE_DIR` | 캐시 디렉터리를 지정합니다. |
-| `KPUBDATA_CACHE_TTL` | 캐시 TTL(초)을 지정합니다. |
+| `KPUBDATA_CACHE_TTL_SECONDS` | 캐시 TTL(초)을 지정합니다. 예전 이름 `KPUBDATA_CACHE_TTL`도 계속 동작합니다. |
 
 `--provider-key PROVIDER=KEY`는 같은 Provider에 대해 환경 변수보다 우선합니다. `kpubdata probe`도 이 옵션을 따릅니다 (`Client.probe`/`Client.probe_all` 위에서 동작, #694). `--cache`를 주면 캐시를 명시적으로 켠 것으로 간주합니다.
 

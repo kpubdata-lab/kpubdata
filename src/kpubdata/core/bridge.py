@@ -17,12 +17,13 @@ bridge remains.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import cast
 
 from kpubdata.core.executor import SpecDatasetAdapter
 from kpubdata.core.models import DatasetRef, Query, RecordBatch, SchemaDescriptor
 from kpubdata.core.protocol import ProviderAdapter
+from kpubdata.exceptions import DatasetNotFoundError, UnsupportedCapabilityError
 
 logger = logging.getLogger("kpubdata.core.bridge")
 
@@ -58,10 +59,15 @@ class CompositeProviderAdapter:
         return self._inner.name
 
     def _spec_owns(self, dataset_key: str) -> bool:
-        """Return whether this key is owned by spec."""
+        """Return whether this key is owned by spec.
+
+        Only a missing key falls back to the legacy adapter. A metadata
+        construction failure for an existing spec is propagated instead of
+        being hidden as an unsupported dataset (#1169).
+        """
         try:
             self._spec.get_dataset(dataset_key)
-        except Exception:
+        except DatasetNotFoundError:
             return False
         return True
 
@@ -162,6 +168,20 @@ class CompositeProviderAdapter:
         if self._spec_owns(dataset.dataset_key):
             return self._spec.get_schema(dataset)
         return self._inner.get_schema(dataset)
+
+    def parse_raw(self, dataset: DatasetRef, payload: Mapping[str, object]) -> RecordBatch:
+        """Parse a saved payload with the spec owning this key, or the inner adapter (#914)."""
+        if self._spec_owns(dataset.dataset_key):
+            return self._spec.parse_raw(dataset, payload)
+        parse = getattr(self._inner, "parse_raw", None)
+        if callable(parse):
+            return cast(RecordBatch, parse(dataset, payload))
+        raise UnsupportedCapabilityError(
+            f"Dataset does not support parse_raw: {dataset.id}",
+            provider=dataset.provider,
+            dataset_id=dataset.id,
+            operation="parse_raw",
+        )
 
     def call_raw(self, dataset: DatasetRef, operation: str, params: dict[str, object]) -> object:
         """Delegate raw operation by ownership (escape hatch guaranteed)."""

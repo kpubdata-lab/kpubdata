@@ -5,7 +5,7 @@
 > [빠른 시작](quickstart.md)을 따릅니다. 아래 통합 관계는 유지보수를 위한 기록으로
 > 보존하며, SDK는 독립 설치·실행·릴리스됩니다.
 
-## 현재의 최소 제품 경계 (2026-11-19)
+## 현재의 최소 제품 경계 (2026-12-20)
 
 아래의 Builder/Studio/Watch 토폴로지는 **기존 통합 제품의 이력·호환성 참고**입니다.
 새 SDK 또는 AI 사용자가 이를 모두 배포해야 한다는 뜻이 아닙니다. 현재 권장 제품 경계는:
@@ -22,12 +22,18 @@ flowchart TD
 
 - **SDK**: 공공기관 API 접근·인증·정규화. MCP 또는 Engine 설치가 필요하지 않습니다.
 - **MCP v0.1**: 비공개 소스 체크아웃에서 `stdio`로 SDK 카탈로그를 탐색하고
-  스키마와 상태를 확인할 수 있습니다. Live 조회는 허용 목록이 비어 비활성화돼
-  있으며 패키지는 미출시 상태입니다. Live 조회 경로는 SDK 공개 API를 사용합니다.
+  스키마와 상태를 확인하며 단일 페이지 조회 도구를 실행할 수 있습니다. Live 조회는
+  허용 목록이 비어 비활성화돼 있으며 패키지는 미출시 상태입니다. Live 조회 경로는
+  SDK 공개 API만 사용하고 Engine에 의존하지 않습니다. 경계와 승인 범위는
+  [#974](https://github.com/kpubdata-lab/kpubdata/issues/974), Live 자격 검증은
+  [kpubdata-mcp #11](https://github.com/kpubdata-lab/kpubdata-mcp/issues/11)에 있습니다.
 - **Engine**: SDK를 쓰는 독립 Build/Run/Export/Publish MVP입니다. 검증된 Gold
-  아티팩트의 외부 계약이 확립된 뒤 MCP v0.2에 읽기 경로를 제공합니다.
+  아티팩트의 외부 계약이 확립된 뒤 MCP v0.2에 읽기 경로를 제공합니다. 실제 OCI VM
+  검증은 소유자의 2026-11-17 보류 결정을 유지합니다.
 - **기존 Builder/Studio/Watch**: 아래 구조의 역사적 역할·호환성을 설명하는
   항목으로 유지합니다. Engine으로의 이관과 서비스 운영 상태를 혼동하지 않습니다.
+  Studio → Builder → SDK, Watch → SDK의 기존 호환성 계약과 Watch 독립성은
+  그대로 유효합니다.
 - **보안·검증**: HTTPS, 사용 허가, 현재 검증 근거 없이 모든 dataset이 AI 조회에
   적합하다고 주장하지 않습니다. 현재 실행 순서는 [SDK ROADMAP](https://github.com/kpubdata-lab/kpubdata/blob/main/ROADMAP.md)이 기준입니다.
 
