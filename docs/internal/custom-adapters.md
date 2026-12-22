@@ -58,13 +58,12 @@ spec 실행기의 현재 한계: 응답 envelope 은 `datago_standard` 만 실�
 | `seoul` (7) | 실행기 한계 — 키와 `start`/`end` 가 URL 경로에, `seoul_service_row` envelope, `INFO-200` 빈 결과 | 실행기가 `seoul_service_row` 를 실행할 때 |
 | `sgis` (3) | 지연 전환 — `oauth_exchange` 인증과 GeoJSON (위 표) | 위 "지연 전환" 조건 |
 
-datago catalogue 에 남은 25개:
+datago catalogue 에 남은 24개:
 
 | 데이터셋 | 남는 이유 |
 |---|---|
 | `dur_*` 9개, `rh_trade`, `subway_passengers`, `agri_price`, `mid_fcst`·`mid_land_fcst`·`mid_ta`·`mid_sea_fcst`, `bond_price`, `sports_facility`, `culture_facility`, `asos_daily`·`asos_hourly` (21) | 활용신청 대기 — 결과 코드 30(등록되지 않은 키)이 돌아와 녹화할 수 없다. 승인 뒤 spec 으로 옮긴다 |
 | `g2b_catalog` | 막는 이유 없음. 녹화(`make record`)에 실 API 키가 필요해 아직 하지 않았다 |
-| `airkorea_station_realtime` | `air_station` spec 과 같은 엔드포인트. 기존 호출이 깨지지 않도록 id 는 남기고, 조회하면 `DeprecationWarning` 을 낸다 (#898). 지울지는 저장소 소유자가 정한다 |
 | `road_traffic` | 영구 커스텀 (위 표) |
 | `generic` | raw 비상구 (위 절) — 데이터셋이 아니다 |
 

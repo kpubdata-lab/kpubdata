@@ -20,7 +20,7 @@ from kpubdata.core.capability import Operation, PaginationMode
 from kpubdata.core.executor import SpecDatasetAdapter, SpecExecutor
 from kpubdata.core.models import DatasetRef, Query
 from kpubdata.core.representation import Representation
-from kpubdata.core.spec import discover_specs
+from kpubdata.core.spec import discover_specs, find_spec
 from kpubdata.exceptions import (
     AuthError,
     DatasetNotFoundError,
@@ -1067,41 +1067,14 @@ class TestDataGoAdapterCatalogueOperations:
         # secret params not added here.
         assert "serviceKey" not in by_name
 
-    def test_airkorea_station_realtime_declares_official_required_parameters(self) -> None:
-        """test_airkorea_station_realtime_declares_official_required_parameters
+    def test_airkorea_station_realtime_alias_is_removed(self) -> None:
+        """The deprecated alias was removed in 0.13.0; callers use datago.air_station."""
 
-        Validates the scenario described by the test name.
-        """
         adapter = DataGoAdapter()
 
-        dataset = adapter.get_dataset("airkorea_station_realtime")
-        params = dataset.raw_metadata.get("request_parameters")
-        assert isinstance(params, list)
-        by_name = {param["name"]: param for param in params if isinstance(param, dict)}
-        assert by_name["stationName"]["required"] is True
-        assert by_name["dataTerm"] == {
-            "name": "dataTerm",
-            "required": True,
-            "type": "string",
-            "description": "요청 데이터기간 (DAILY, MONTH, 3MONTH)",
-            "example": "DAILY",
-        }
-        assert "ver" not in by_name
-        assert "returnType" not in by_name
-
-    def test_airkorea_station_realtime_declares_application_requirement(self) -> None:
-        """The catalogue keeps the AirKorea application page for the dataset it serves.
-
-        ``air_quality`` carried the same declaration until #898 removed its catalogue
-        copy; the spec has served that id all along.
-        """
-        adapter = DataGoAdapter()
-
-        dataset = adapter.get_dataset("airkorea_station_realtime")
-        application = dataset.raw_metadata.get("application")
-        assert isinstance(application, dict)
-        assert application["required"] is True
-        assert application["url"] == "https://www.data.go.kr/data/15073861/openapi.do"
+        with pytest.raises(DatasetNotFoundError):
+            adapter.get_dataset("airkorea_station_realtime")
+        assert find_spec("datago.air_station") is not None
 
     def test_high_confidence_catalogue_metadata_is_preserved(self) -> None:
         """test_high_confidence_catalogue_metadata_is_preserved
@@ -1109,13 +1082,6 @@ class TestDataGoAdapterCatalogueOperations:
         Validates the scenario described by the test name.
         """
         adapter = DataGoAdapter()
-
-        # ultra_srt_ncst, air_quality and airkorea_forecast left the catalogue in #898:
-        # their specs serve those ids.
-        for key in ("airkorea_station_realtime",):
-            assert adapter.get_dataset(key).raw_metadata["base_url"] == (
-                "https://apis.data.go.kr/B552584/ArpltnInforInqireSvc"
-            )
 
         required_names = {
             "mid_fcst": ["stnId", "tmFc"],

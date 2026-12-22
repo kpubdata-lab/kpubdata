@@ -1021,38 +1021,6 @@ class TestDataGoCultureFacilityContract(ProviderAdapterContract):
         return ("cultureartspaces/performingplace", {"page": 1, "page_size": 5})
 
 
-@pytest.mark.filterwarnings("ignore:datago.airkorea_station_realtime is deprecated")
-class TestDataGoAirkoreaStationRealtimeContract(ProviderAdapterContract):
-    """Air Korea real-time measurement data by station contract (#224)."""
-
-    @pytest.fixture()
-    def adapter(self) -> DataGoAdapter:
-        return _build_adapter(["success_airkorea_station_realtime.json"] * 5)
-
-    @pytest.fixture()
-    def valid_dataset_key(self) -> str:
-        return "airkorea_station_realtime"
-
-    @pytest.fixture()
-    def invalid_dataset_key(self) -> str:
-        return "nonexistent_dataset_key_xyz"
-
-    @pytest.fixture()
-    def sample_dataset(self, adapter: DataGoAdapter) -> DatasetRef:
-        return adapter.get_dataset("airkorea_station_realtime")
-
-    @pytest.fixture()
-    def sample_query(self) -> Query:
-        return Query(filters={"stationName": "강남구"})
-
-    @pytest.fixture()
-    def raw_operation(self) -> tuple[str, dict[str, object]]:
-        return (
-            "getMsrstnAcctoRltmMesureDnsty",
-            {"stationName": "강남구", "page": 1, "page_size": 5},
-        )
-
-
 class TestDataGoAirkoreaForecastContract(ProviderAdapterContract):
     """Air Korea air quality forecast contract (#224).
 

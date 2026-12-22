@@ -1464,22 +1464,6 @@ def test_fixture_new_datasets_call_raw_return_full_envelope() -> None:
         assert payload == expected
 
 
-# test fixture airkorea station realtime parses Describes the scenario verified by the test.
-def test_fixture_airkorea_station_realtime_parses() -> None:
-    """AirKorea station real-time fixturenormalized to standard envelope (#224)."""
-    adapter, dataset = _build_real_estate_adapter(
-        "success_airkorea_station_realtime.json", "airkorea_station_realtime"
-    )
-
-    with pytest.warns(DeprecationWarning, match=r"datago\.air_station"):
-        batch = adapter.query_records(dataset, Query(filters={"stationName": "강남구"}))
-
-    assert len(batch.items) == 2
-    assert batch.items[0]["pm10Value"] == "42"
-    assert batch.items[0]["khaiValue"] == "72"
-    assert batch.total_count == 2
-
-
 # test fixture airkorea forecast parses Describes the scenario verified by the test.
 def test_fixture_airkorea_forecast_parses() -> None:
     """AirKorea forecast notice fixturenormalized to standard envelope (#224)."""

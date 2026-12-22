@@ -7,7 +7,6 @@
   "datago.air_quality": "live_verified",
   "datago.air_station": "live_verified",
   "datago.airkorea_forecast": "live_verified",
-  "datago.airkorea_station_realtime": "fixture_verified",
   "datago.apt_rent": "live_verified",
   "datago.apt_trade": "live_verified",
   "datago.asos_daily": "application_required",
