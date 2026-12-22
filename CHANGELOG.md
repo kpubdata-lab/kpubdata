@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ResponseCache` now bounds its disk use (default 256 MiB, `max_bytes=...`). After each successful write it removes expired and malformed entries, then the oldest entries until the total fits (#973).
 - `kpubdata fetch --all` accepts `--max-pages N` as an explicit name for the page cap, and still accepts `-p max_pages=N` (#973). Giving the cap both ways, or giving `--max-pages` without `--all`, is an `InvalidRequestError`.
 - `Dataset.parse_raw(payload)` parses a saved response payload into a `RecordBatch` without sending a request or reading a credential (#914). On a spec-backed dataset it applies the same envelope error check, field normalization and total count as `list()`: a provider error code raises the same canonical error with the same `provider_code`, and a payload that is not a mapping or does not carry the declared envelope error-code path raises `ParseError`. Other datasets raise `UnsupportedCapabilityError`. `meta` is empty and `next_page` is `None`, because no request or page parameters were given; the payload is not modified.
+- Seoul subway station lists (`seoul.subway_stations_by_line`, OA-15442) and station coordinates (`seoul.subway_station_master`, OA-21232) are available as spec datasets (#1147).
+- The spec executor runs the `seoul_service_row` envelope, path-segment keys with `index_range` pagination, and Seoul `INFO-*`/`ERROR-*` error-code mapping (#1147).
+- Fixtures for path-segment credentials record a `{key}` placeholder in `meta.json`, so replay matches without storing the key (#1147).
 
 ### Deprecated
 
@@ -30,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ROADMAP.md`, `PRD.md` and `docs/product-family-architecture.md` now match the 2026-12-19 end of the feature freeze, closed issues, the single source for the SDK version, and the independent Engine and MCP boundaries (#1170).
 - `docs/governance/POLICY.md` records the owner's 2026-12-21 decision for #899: rotate API keys every 365 days and compare verification tools once a year.
 
+### Security
+
+- Owner-approved exception (#1147, 2026-12-22): the `seoul` provider may send its credential to the exact origin `http://openapi.seoul.go.kr:8088`, which serves HTTP only. Other providers and origins still refuse credential-bearing plaintext HTTP (#893).
 
 ## [0.11.2] — 2026-12-18
 

@@ -39,6 +39,7 @@ end_index = page * page_size
 ```
 
 - 최대 `page_size`는 `1000`입니다.
+- 서울 오픈 API는 현재 HTTPS를 제공하지 않습니다. 소유자 승인 예외(#1147, 2026-12-22)로 `seoul` provider의 인증키는 `http://openapi.seoul.go.kr:8088` 원본(origin)에 한해서 평문 HTTP로 전송됩니다. 다른 provider와 다른 host·port는 계속 HTTPS를 요구합니다.
 - 응답에 `list_total_count` 가 없으면 `total_count` 는 `None` 이고, 꽉 찬 페이지(`page_size` 개)면 `next_page` 가 다음 페이지를 가리켜 `list_all()` 이 이어서 읽습니다. 최상위 envelope 를 쓰는 `citydata` 는 한 번에 답하므로 받은 행 수가 `total_count` 입니다.
 
 ### URL 패턴
@@ -89,6 +90,18 @@ http://openapi.seoul.go.kr:8088/{KEY}/json/citydata_ppltn/{START_INDEX}/{END_IND
 - envelope 키: `SeoulRtd.citydata_ppltn` (top-level `RESULT`와 같은 레벨)
 - 필수 경로 파라미터: `area`
 
+#### 7) 노선별 지하철역 정보 (spec)
+
+```text
+http://openapi.seoul.go.kr:8088/{KEY}/json/SearchSTNBySubwayLineInfo/{START_INDEX}/{END_INDEX}
+```
+
+#### 8) 서울시 역사마스터 정보 (spec)
+
+```text
+http://openapi.seoul.go.kr:8088/{KEY}/json/subwayStationMaster/{START_INDEX}/{END_INDEX}
+```
+
 `list()`의 필터는 데이터셋의 경로 파라미터로만 쓰입니다. 경로 파라미터가 아닌 필터(예: `bike_realtime`의 `stationId`)를 주면 요청 전에 `InvalidRequestError`가 납니다. 예전에는 조용히 버려져 전체 데이터가 필터된 것처럼 돌아왔습니다. 결과를 좁히려면 받은 `items`를 직접 거르세요.
 
 ## 지원 데이터셋
@@ -131,6 +144,19 @@ http://openapi.seoul.go.kr:8088/{KEY}/json/citydata_ppltn/{START_INDEX}/{END_IND
 - 필수 경로 파라미터: `area`
 - 예시 값: `"광화문·덕수궁"`
 - 설명: 서울 주요 장소의 실시간 인구현황 도시데이터
+
+### 7. `subway_stations_by_line` (spec)
+
+- 서비스명: `SearchSTNBySubwayLineInfo`
+- 필수 경로 파라미터: 없음
+- 설명: 서울교통공사 노선별 지하철역 목록. 선행 0이 있는 역코드(`STATION_CD`)와 문자 접두사가 있는 외부코드(`FR_CODE`)를 문자열로 보존합니다.
+- 호선 필터는 원본 API 파라미터가 아니라 응답의 `LINE_NUM`을 예제에서 직접 거릅니다.
+
+### 8. `subway_station_master` (spec)
+
+- 서비스명: `subwayStationMaster`
+- 필수 경로 파라미터: 없음
+- 설명: 서울시 역사 ID(`BLDN_ID`), 역사명, 호선명과 WGS84 위경도(`LAT`, `LOT`). 좌표가 비어 있는 행은 `None`으로 남깁니다.
 
 ## 에러 코드 매핑
 

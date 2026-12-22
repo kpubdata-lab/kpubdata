@@ -1,0 +1,77 @@
+id: seoul.subway_stations_by_line
+provider: seoul
+title: 서울교통공사 노선별 지하철역 정보
+description: 서울교통공사가 제공하는 1~8호선과 9호선 2~3단계(언주~중앙보훈병원) 노선별 지하철역 목록입니다. 선행 0이 있는 역코드와 문자 접두사가 있는 외부코드를 보존합니다.
+source:
+  url: https://data.seoul.go.kr/dataList/OA-15442/A/1/datasetView.do
+  verified_at: '2026-12-22'
+endpoint:
+  base_url: http://openapi.seoul.go.kr:8088
+  operation: SearchSTNBySubwayLineInfo
+  method: GET
+  path_template: "{base_url}/{key}/json/{operation}/{start}/{end}"
+  insecure_http_reason: "Seoul Open Data Plaza serves this API only over HTTP; HTTPS on the port answers with an SSL error and :443 times out (checked 2026-12-19, #1147)."
+auth:
+  type: path_segment
+  provider_key: seoul
+params: []
+response:
+  format: json
+  envelope: seoul_service_row
+  items_path: "{operation}.row"
+  total_count_path: "{operation}.list_total_count"
+  error:
+    style: result_code
+    code_path: "{operation}.RESULT.CODE"
+    ok_values:
+    - INFO-000
+    - INFO-200
+pagination:
+  type: index_range
+  max_size: 1000
+  start_index_base: 1
+fields:
+- name: STATION_CD
+  type: string
+  title: 전철역코드
+  semantic_kind: code
+  description: 선행 0을 보존하는 원본 역 코드
+- name: STATION_NM
+  type: string
+  title: 전철역명
+  semantic_kind: text
+- name: STATION_NM_ENG
+  type: string
+  title: 전철역명(영문)
+  semantic_kind: text
+- name: LINE_NUM
+  type: string
+  title: 호선
+  semantic_kind: text
+- name: FR_CODE
+  type: string
+  title: 외부코드
+  semantic_kind: code
+  description: 문자 접두사가 있는 원본 외부 코드
+- name: STATION_NM_CHN
+  type: string
+  title: 전철역명(중문)
+  semantic_kind: text
+- name: STATION_NM_JPN
+  type: string
+  title: 전철역명(일문)
+  semantic_kind: text
+license:
+  type: "이용허락범위_제한없음"
+  commercial_use: true
+  modification_allowed: true
+  redistribution: allowed
+  attribution: "출처표시 — 서울교통공사 노선별 지하철역 정보 (서울 열린데이터광장 OA-15442)"
+  note: "Seoul Open Data Plaza page OA-15442 states 이용허락범위 제한 없음, checked 2026-12-22 (#1147)."
+examples:
+- name: default
+  description: 필터 없음 첫 페이지 (100행)
+  params: {}
+  page: 1
+  page_size: 100
+status: active

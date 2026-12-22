@@ -152,6 +152,8 @@
   "seoul.park_info": "fixture_verified",
   "seoul.park_usage": "fixture_verified",
   "seoul.subway_realtime_arrival": "fixture_verified",
+  "seoul.subway_station_master": "in_progress",
+  "seoul.subway_stations_by_line": "in_progress",
   "sgis.boundary.emd": "fixture_verified",
   "sgis.boundary.sido": "fixture_verified",
   "sgis.boundary.sigungu": "fixture_verified"

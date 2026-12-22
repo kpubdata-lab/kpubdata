@@ -6,11 +6,11 @@ parameter, pagination, envelope, and error rules declared by
 (RecordBatch semantics) as legacy adapters.
 
 Scope (pilot):
-- Auth: ``query_param`` (others unimplemented — custom adapters responsible)
-- Pagination: ``page_no_rows``, ``none`` (others unimplemented)
+- Auth: ``query_param``, ``path_segment``
+- Pagination: ``page_no_rows``, ``page_display``, ``pindex_psize``, ``index_range``, ``none``
 - Envelope: ``datago_standard`` (path-based generic extraction — shared by
-  data.go.kr family)
-- Error: ``header_result_code`` (data.go.kr resultCode standard table)
+  data.go.kr family) and ``seoul_service_row`` (Seoul Open Data Plaza)
+- Error: ``header_result_code``, ``result_code`` (data.go.kr and Seoul codes)
 
 Layering rule: core does not import providers. Duplicate datago adapter logic
 but don't depend on it (verified: tests/unit/core/test_executor.py).
@@ -991,8 +991,8 @@ class SpecExecutor:
     # ------------------------------------------------------------------
 
     def _require_supported_envelope(self, spec: SpecDefinition) -> None:
-        """Explicitly reject envelopes outside pilot scope."""
-        if spec.response.envelope != "datago_standard":
+        """Explicitly reject envelopes outside the executor's supported set."""
+        if spec.response.envelope not in {"datago_standard", "seoul_service_row"}:
             msg = (
                 f"{spec.id}: envelope={spec.response.envelope!r}은(는) "
                 "아직 spec 실행기가 지원하지 않습니다."
@@ -1224,11 +1224,15 @@ class SpecExecutor:
 
         Unlike query, this performs no envelope interpretation or
         normalization — a low-level entry point so recording tools can store
-        raw/expected themselves.
+        raw/expected themselves. A path-segment credential is in the URL, not in
+        query parameters, so it is left out of the returned parameters.
         """
         self._require_supported_envelope(spec)
         params = self.build_params(spec, query, format_hint=format_hint)
         payload, _provenance = self._request(spec, params, query=query)
+        if spec.auth.type == "path_segment":
+            key_slot = _path_key_slot(spec)
+            params = {key: value for key, value in params.items() if key != key_slot}
         return params, payload
 
     def request_raw(
@@ -1261,9 +1265,14 @@ class SpecExecutor:
 
 
 def raise_for_code(spec: SpecDefinition, code: str, message: str) -> None:
-    """Map error code to standard exception (data.go.kr resultCode standard table)."""
-    if code in _AUTH_ERROR_CODES:
+    """Map error code to standard exception (data.go.kr and Seoul code tables)."""
+    seoul = spec.response.envelope == "seoul_service_row"
+    if code in _AUTH_ERROR_CODES or (seoul and code in {"INFO-100", "INFO-300"}):
         raise AuthError(message, provider=spec.provider, dataset_id=spec.id, provider_code=code)
+    if seoul and code in {"INFO-400", "ERROR-300", "ERROR-301", "ERROR-310", "ERROR-336"}:
+        raise InvalidRequestError(
+            message, provider=spec.provider, dataset_id=spec.id, provider_code=code
+        )
     if code == "22":
         raise RateLimitError(
             message, provider=spec.provider, dataset_id=spec.id, provider_code=code, retryable=False
@@ -1324,6 +1333,9 @@ def check_payload_error(spec: SpecDefinition, payload: dict[str, object]) -> Non
         return
 
     raw_message = _dot_get(payload, _resolve_path(_message_path(error.code_path), spec))
+    if not isinstance(raw_message, str) or not raw_message:
+        alternate = _resolve_path(_alternate_message_path(error.code_path), spec)
+        raw_message = _dot_get(payload, alternate)
     if not isinstance(raw_message, str) or not raw_message:
         raw_message = payload.get("resultMsg")
     if not isinstance(raw_message, str) or not raw_message:
@@ -1404,6 +1416,17 @@ def _message_path(code_path: str | None) -> str | None:
         return None
     segments = code_path.split(".")
     segments[-1] = "resultMsg"
+    return ".".join(segments)
+
+
+def _alternate_message_path(code_path: str | None) -> str | None:
+    """Sibling ``MESSAGE`` path for envelopes that name the code field ``CODE``."""
+    if not code_path:
+        return None
+    segments = code_path.split(".")
+    if segments[-1] != "CODE":
+        return None
+    segments[-1] = "MESSAGE"
     return ".".join(segments)
 
 

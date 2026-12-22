@@ -19,6 +19,7 @@ import httpx
 import pytest
 
 from kpubdata import Client
+from kpubdata.core.models import Query
 from kpubdata.core.spec import SpecDefinition
 from kpubdata.transport.http import HttpTransport
 
@@ -626,6 +627,58 @@ def test_replay_miss_raises_with_record_hint(
             params={"pageNo": "99", "numOfRows": "1", "LAWD_CD": "11110", "DEAL_YMD": "202401"},
             dataset_id="datago.apt_trade",
             provider="datago",
+        )
+
+
+def test_recorded_endpoint_uses_a_path_template_with_key_placeholder() -> None:
+    """Recording stores the path template with a {key} placeholder and its range."""
+    spec = record_mod.find_spec("seoul.subway_stations_by_line")
+    assert spec is not None
+    endpoint = record_mod._recorded_endpoint(spec, Query(page=2, page_size=100))
+    assert endpoint == (
+        "http://openapi.seoul.go.kr:8088/{key}/json/SearchSTNBySubwayLineInfo/101/200"
+    )
+
+
+def test_replay_matches_a_path_segment_key_placeholder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A recorded endpoint with {key} matches the actual key and page range."""
+    folder = tmp_path / "seoul" / "subway_stations_by_line"
+    folder.mkdir(parents=True)
+    endpoint = "http://openapi.seoul.go.kr:8088/{key}/json/SearchSTNBySubwayLineInfo/1/100"
+    meta = {
+        "dataset_id": "seoul.subway_stations_by_line",
+        "example": "default",
+        "endpoint": endpoint,
+        "params": {},
+    }
+    raw = {"SearchSTNBySubwayLineInfo": {"list_total_count": 1, "row": [{"STATION_CD": "0150"}]}}
+    (folder / "default.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    (folder / "default.raw.json").write_text(json.dumps(raw), encoding="utf-8")
+    monkeypatch.setenv("KPUBDATA_REPLAY_DIR", str(tmp_path))
+
+    from kpubdata.exceptions import InvalidRequestError
+    from kpubdata.transport.replay import replay_response
+
+    url = "http://openapi.seoul.go.kr:8088/any-key/json/SearchSTNBySubwayLineInfo/1/100"
+    response = replay_response(
+        "GET",
+        url,
+        params={},
+        dataset_id="seoul.subway_stations_by_line",
+        provider="seoul",
+    )
+    assert response is not None
+    assert json.loads(response.content)["SearchSTNBySubwayLineInfo"]["list_total_count"] == 1
+
+    with pytest.raises(InvalidRequestError, match="make record"):
+        replay_response(
+            "GET",
+            url.replace("/1/100", "/101/200"),
+            params={},
+            dataset_id="seoul.subway_stations_by_line",
+            provider="seoul",
         )
 
 

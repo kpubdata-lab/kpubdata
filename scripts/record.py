@@ -37,7 +37,7 @@ from kpubdata.core.executor import (
     extract_total_count,
 )
 from kpubdata.core.models import Query
-from kpubdata.core.spec import find_spec, spec_file_digest
+from kpubdata.core.spec import SpecDefinition, find_spec, spec_file_digest
 from kpubdata.transport.http import HttpTransport
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +77,30 @@ def _last_verified_sync_keeps_digest(spec_path: Path, spec_sha: str) -> bool:
         stripped = Path(tmp) / spec_path.name
         stripped.write_text(_ANY_LAST_VERIFIED_LINE.sub("", text), encoding="utf-8")
         return spec_file_digest(stripped) == spec_sha
+
+
+def _recorded_endpoint(spec: SpecDefinition, query: Query) -> str:
+    """Endpoint stored in fixture meta; ``{key}`` stands for a path-segment credential."""
+    base = f"{spec.endpoint.base_url.rstrip('/')}/{spec.endpoint.operation}"
+    template = spec.endpoint.path_template
+    if not template:
+        return base
+    page = query.page or 1
+    page_size = query.page_size or _DEFAULT_PAGE_SIZE
+    if spec.pagination.max_size is not None:
+        page_size = min(page_size, spec.pagination.max_size)
+    start_index = spec.pagination.start_index_base
+    if start_index is None:
+        start_index = 1
+    start = (page - 1) * page_size + start_index
+    end = start + page_size - 1
+    return template.format(
+        base_url=spec.endpoint.base_url.rstrip("/"),
+        key="{key}",
+        operation=spec.endpoint.operation,
+        start=start,
+        end=end,
+    )
 
 
 def _is_live_transport(transport: object) -> bool:
@@ -181,7 +205,7 @@ def record_dataset(
             "dataset_id": spec.id,
             "example": example.name,
             "recorded_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
-            "endpoint": f"{spec.endpoint.base_url.rstrip('/')}/{spec.endpoint.operation}",
+            "endpoint": _recorded_endpoint(spec, query),
             "params": safe_params,
             "format": example.format or spec.response.format,
             "response_sha256": hashlib.sha256(payload_text.encode("utf-8")).hexdigest(),
