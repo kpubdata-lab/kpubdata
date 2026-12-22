@@ -15,7 +15,12 @@ from kpubdata.core.models import Query
 from kpubdata.core.spec import SpecDefinition, discover_specs
 from kpubdata.exceptions import TransportError
 from kpubdata.transport.cache import ResponseCache
-from kpubdata.transport.http import HttpTransport, TransportConfig, TransportRequirements
+from kpubdata.transport.http import (
+    HttpTransport,
+    TransportConfig,
+    TransportRequirements,
+    _is_approved_plaintext_origin,
+)
 from tests.unit.core.test_executor import _golden_spec, _ref
 
 _CANARY = "canary-plaintext-transport-value"
@@ -102,6 +107,24 @@ def test_bundled_spec_cannot_send_its_configured_key_over_http(spec: SpecDefinit
                 ),
             ),
         )
+        if _is_approved_plaintext_origin(spec.provider, spec.endpoint.base_url):
+            operation = spec.endpoint.operation
+            payload = {
+                operation: {
+                    "list_total_count": 0,
+                    "RESULT": {"CODE": "INFO-000", "MESSAGE": "OK"},
+                    "row": [],
+                }
+            }
+            response = httpx.Response(
+                200,
+                json=payload,
+                request=httpx.Request("GET", spec.endpoint.base_url),
+            )
+            with patch(_SEND, return_value=response) as send:
+                adapter.query_records(_ref(spec), Query(filters=dict(spec.examples[0].params)))
+            send.assert_called_once()
+            return
         with (
             patch(_SEND, side_effect=AssertionError("network send must not occur")) as send,
             pytest.raises(TransportError, match="require HTTPS"),

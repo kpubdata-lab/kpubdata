@@ -604,9 +604,9 @@ class TestColumnConsistentCasting:
 
 def test_query_unsupported_envelope_raises(apt_spec: SpecDefinition) -> None:
     """Envelope other than datago_standard raises NotImplementedError."""
-    spec = replace(apt_spec, response=replace(apt_spec.response, envelope="seoul_service_row"))
+    spec = replace(apt_spec, response=replace(apt_spec.response, envelope="bok_statistic_row"))
     executor = _make_executor(FakeTransport())
-    with pytest.raises(NotImplementedError, match="seoul_service_row"):
+    with pytest.raises(NotImplementedError, match="bok_statistic_row"):
         executor.query(spec, _ref(spec), Query())
 
 

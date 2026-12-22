@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -61,6 +62,33 @@ def _signature(params: dict[str, str] | None) -> dict[str, str]:
     }
 
 
+def _endpoint_pattern(recorded: str, *, any_range: bool) -> str:
+    """Regex for a recorded endpoint with ``{key}`` matching one path segment."""
+    pattern = "[^/]+".join(re.escape(part) for part in recorded.split("{key}"))
+    if any_range:
+        pattern = re.sub(r"/[0-9]+/[0-9]+\Z", r"/[0-9]+/[0-9]+", pattern)
+    return pattern
+
+
+def _endpoint_matches(recorded: str, url: str) -> bool:
+    """Whether ``url`` is the recorded endpoint and its index range.
+
+    A path-segment credential is not stored in the fixture, so a recorded
+    endpoint may carry ``{key}`` where the key was sent. It matches one path
+    segment; every other character matches literally.
+    """
+    if "{key}" not in recorded:
+        return recorded == url
+    return re.fullmatch(_endpoint_pattern(recorded, any_range=False), url) is not None
+
+
+def _endpoint_registered(recorded: str, url: str) -> bool:
+    """Whether ``url`` belongs to a recorded endpoint, even with another index range."""
+    if "{key}" not in recorded:
+        return recorded == url
+    return re.fullmatch(_endpoint_pattern(recorded, any_range=True), url) is not None
+
+
 def replay_response(
     method: str,
     url: str,
@@ -82,15 +110,16 @@ def replay_response(
     root = Path(os.environ.get("KPUBDATA_REPLAY_DIR", str(_DEFAULT_ROOT)))
     index = _iter_index(root) if root.is_dir() else []
 
-    if dataset_id is None or (dataset_id, url) not in {
-        (dataset, endpoint) for dataset, _, endpoint, _ in index
-    }:
+    if dataset_id is None or not any(
+        dataset == dataset_id and _endpoint_registered(endpoint, url)
+        for dataset, _, endpoint, _ in index
+    ):
         return None
 
     signature = _signature(params)
     candidates: list[tuple[str, str, Path]] = []
     for dataset, example, endpoint, meta_path in index:
-        if endpoint != url:
+        if not _endpoint_matches(endpoint, url):
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         meta_params = _signature(

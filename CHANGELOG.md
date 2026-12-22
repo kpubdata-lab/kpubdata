@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Seoul subway station lists (`seoul.subway_stations_by_line`, OA-15442) and station coordinates (`seoul.subway_station_master`, OA-21232) are available as spec datasets (#1147).
+- The spec executor runs the `seoul_service_row` envelope, path-segment keys with `index_range` pagination, and Seoul `INFO-*`/`ERROR-*` error-code mapping (#1147).
+- Fixtures for path-segment credentials record a `{key}` placeholder in `meta.json`, so replay matches without storing the key (#1147).
+
+### Security
+
+- Owner-approved exception (#1147, 2026-12-22): the `seoul` provider may send its credential to the exact origin `http://openapi.seoul.go.kr:8088`, which serves HTTP only. Other providers and origins still refuse credential-bearing plaintext HTTP (#893).
+
 ## [0.11.2] — 2026-12-18
 
 ### Highlights

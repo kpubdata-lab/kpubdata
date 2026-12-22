@@ -118,6 +118,36 @@ def _install_httpx_redaction() -> None:
         httpx_logger.addFilter(_HttpxUrlRedactingFilter())
 
 
+#: Exact plaintext origins approved by the owner for one provider's credentials
+#: (#1147, 2026-12-22). Seoul Open Data Plaza serves its API only over plain HTTP:
+#: HTTPS on the port answers with an SSL error and :443 times out (checked
+#: 2026-12-19). Each entry is ``scheme://host:port`` and matches per provider so no
+#: other provider's credential can travel over HTTP.
+_APPROVED_PLAINTEXT_ORIGINS: Mapping[str, frozenset[str]] = {
+    "seoul": frozenset({"http://openapi.seoul.go.kr:8088"}),
+}
+
+
+def _is_approved_plaintext_origin(provider: str | None, url: str) -> bool:
+    """Whether ``provider``'s credential may travel over this exact plaintext origin."""
+    if not provider:
+        return False
+    allowed = _APPROVED_PLAINTEXT_ORIGINS.get(provider.strip().casefold())
+    if not allowed:
+        return False
+    parts = urlsplit(url)
+    if parts.scheme.casefold() != "http" or parts.username or parts.password:
+        return False
+    try:
+        port = parts.port
+    except ValueError:
+        return False
+    host = (parts.hostname or "").casefold()
+    if not host or port is None:
+        return False
+    return f"http://{host}:{port}" in allowed
+
+
 def _require_https_credentials(request: httpx.Request) -> None:
     """Reject plaintext credentials after HTTPX merges defaults, auth and cookies.
 
@@ -127,6 +157,9 @@ def _require_https_credentials(request: httpx.Request) -> None:
     """
     if request.url.scheme == "https":
         return
+    provider, dataset_id = _in_flight_context.get()
+    if _is_approved_plaintext_origin(provider, str(request.url)):
+        return
     credential_bearing = (
         bool(_in_flight_secrets.get())
         or bool(request.url.userinfo)
@@ -134,7 +167,6 @@ def _require_https_credentials(request: httpx.Request) -> None:
         or _contains_sensitive_headers(request.headers)
     )
     if credential_bearing:
-        provider, dataset_id = _in_flight_context.get()
         error = TransportError(
             "Credential-bearing live requests require HTTPS",
             provider=provider,
@@ -520,7 +552,11 @@ class HttpTransport:
         # Historical HTTP recordings can still replay above, but must never become
         # a live request carrying a key (#893). Do not guess an HTTPS replacement:
         # each provider endpoint needs its own verification and trusted recording.
-        if credential_in_request and urlsplit(url).scheme.casefold() != "https":
+        if (
+            credential_in_request
+            and urlsplit(url).scheme.casefold() != "https"
+            and not _is_approved_plaintext_origin(provider, url)
+        ):
             insecure_error = TransportError(
                 "Credential-bearing live requests require HTTPS; "
                 "this endpoint must be verified and migrated before use",

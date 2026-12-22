@@ -1,0 +1,70 @@
+id: seoul.subway_station_master
+provider: seoul
+title: 서울시 역사마스터 정보
+description: 서울시 지하철 역사 ID, 역사명, 호선명과 WGS84 위경도 좌표입니다. 좌표가 결측인 행은 값을 채우지 않고 None으로 남깁니다.
+source:
+  url: https://data.seoul.go.kr/dataList/OA-21232/A/1/datasetView.do
+  verified_at: '2026-12-22'
+endpoint:
+  base_url: http://openapi.seoul.go.kr:8088
+  operation: subwayStationMaster
+  method: GET
+  path_template: "{base_url}/{key}/json/{operation}/{start}/{end}"
+  insecure_http_reason: "Seoul Open Data Plaza serves this API only over HTTP; HTTPS on the port answers with an SSL error and :443 times out (checked 2026-12-19, #1147)."
+auth:
+  type: path_segment
+  provider_key: seoul
+params: []
+response:
+  format: json
+  envelope: seoul_service_row
+  items_path: "{operation}.row"
+  total_count_path: "{operation}.list_total_count"
+  error:
+    style: result_code
+    code_path: "{operation}.RESULT.CODE"
+    ok_values:
+    - INFO-000
+    - INFO-200
+pagination:
+  type: index_range
+  max_size: 1000
+  start_index_base: 1
+fields:
+- name: BLDN_ID
+  type: string
+  title: 역사_ID
+  semantic_kind: code
+  description: 선행 0을 보존하는 원본 역사 ID
+- name: BLDN_NM
+  type: string
+  title: 역사명
+  semantic_kind: text
+- name: ROUTE
+  type: string
+  title: 호선
+  semantic_kind: text
+- name: LAT
+  type: number
+  title: 위도(WGS84)
+  semantic_kind: measure
+  unit: 도
+- name: LOT
+  type: number
+  title: 경도(WGS84)
+  semantic_kind: measure
+  unit: 도
+license:
+  type: "이용허락범위_제한없음"
+  commercial_use: true
+  modification_allowed: true
+  redistribution: allowed
+  attribution: "출처표시 — 서울특별시 역사마스터 정보 (서울 열린데이터광장 OA-21232)"
+  note: "Seoul Open Data Plaza page OA-21232 states 이용허락범위 제한 없음, checked 2026-12-22 (#1147)."
+examples:
+- name: default
+  description: 필터 없음 첫 페이지 (100행)
+  params: {}
+  page: 1
+  page_size: 100
+status: active

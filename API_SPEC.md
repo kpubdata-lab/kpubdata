@@ -19,6 +19,12 @@ Stateless unauthenticated HTTP/raw requests remain available; endpoints are neve
 upgraded. Exact historical HTTP fixture replay remains offline and does not prove
 HTTPS/live-provider verification. A replay miss cannot bypass the live guard.
 
+One owner-approved exception exists (#1147, 2026-12-22): the `seoul` provider may
+send its credential to the exact origin `http://openapi.seoul.go.kr:8088`, because
+Seoul Open Data Plaza serves that API only over plain HTTP. Every other provider
+and every other origin still refuses credential-bearing plaintext HTTP, and a
+followed redirect to another origin is refused as before.
+
 The remaining HTTP specs cannot be used live until their HTTPS endpoints and
 trusted recordings are migrated under #893. This guard does not complete that
 migration or certify catalogue credential issuers. A final prepared-request check

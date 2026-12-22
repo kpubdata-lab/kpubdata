@@ -37,7 +37,7 @@ catalogue 에만 있는 항목은 `scripts/catalogue_only_baseline.txt` 에 있�
 `localdata.general_restaurant`, `localdata.rest_cafe` 는 spec 에서 계속 제공하고 catalogue 의
 중복 선언을 제거했다.
 
-spec 실행기의 현재 한계: 응답 envelope 은 `datago_standard` 만 실행한다
+spec 실행기의 현재 한계: 응답 envelope 은 `datago_standard` 와 `seoul_service_row` 만 실행한다
 (`core/executor.py` 의 `_require_supported_envelope`). 스키마 enum 에 다른 envelope 이름이 있어도
 실행 시 `NotImplementedError` 다. 아래 "실행기 한계" 는 이 이유를 말한다.
 
@@ -55,7 +55,7 @@ spec 실행기의 현재 한계: 응답 envelope 은 `datago_standard` 만 실�
 | `lofin` (6) | 활용신청 대기 + 실행기 한계(`lofin_head_row` envelope, 수동 query string, 서버에 맞춘 SSL 설정) | 활용신청 승인과 실행기의 `lofin_head_row` 지원 |
 | `neis` (2) | 실행기 한계 — 이중 리스트 응답(`neis_double_list`)의 항목 추출은 있으나 envelope 검사에서 막힌다, `INFO-200` 빈 결과 | `_require_supported_envelope` 가 `neis_double_list` 를 받아들일 때 |
 | `semas` (17) | 활용신청 대기 — envelope 은 datago 계열 | 활용신청 승인 후 녹화 |
-| `seoul` (7) | 실행기 한계 — 키와 `start`/`end` 가 URL 경로에, `seoul_service_row` envelope, `INFO-200` 빈 결과 | 실행기가 `seoul_service_row` 를 실행할 때 |
+| `seoul` (7) | 아직 spec 으로 옮기지 않은 catalogue 항목 — 실행기는 이제 경로 키, `index_range`, `seoul_service_row`, `INFO-200` 빈 결과를 실행한다 | 각 catalogue 항목을 spec 으로 옮기고 fixture 를 기록할 때 |
 | `sgis` (3) | 지연 전환 — `oauth_exchange` 인증과 GeoJSON (위 표) | 위 "지연 전환" 조건 |
 
 datago catalogue 에 남은 25개:

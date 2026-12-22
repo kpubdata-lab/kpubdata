@@ -864,6 +864,24 @@
     "level": "fixture_verified",
     "verification": "fixture_verified"
   },
+  "seoul.subway_station_master": {
+    "application": {
+      "required": true,
+      "url": "https://data.seoul.go.kr/dataList/OA-21232/A/1/datasetView.do"
+    },
+    "checked_on": null,
+    "level": "in_progress",
+    "verification": "in_progress"
+  },
+  "seoul.subway_stations_by_line": {
+    "application": {
+      "required": true,
+      "url": "https://data.seoul.go.kr/dataList/OA-15442/A/1/datasetView.do"
+    },
+    "checked_on": null,
+    "level": "in_progress",
+    "verification": "in_progress"
+  },
   "sgis.boundary.emd": {
     "checked_on": null,
     "level": "fixture_verified",

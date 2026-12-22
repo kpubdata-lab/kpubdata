@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-22T01:47:38+00:00",
+  "generated_at": "2026-12-22T05:53:03+00:00",
   "spec_datasets": {
-    "total": 25,
+    "total": 27,
     "verified": 24,
     "verified_recent_90d": 24,
     "recent_reference": "2026-11-22",
@@ -105,6 +105,14 @@
       "localdata.rest_cafe": {
         "last_verified": "2026-11-19",
         "status": "active"
+      },
+      "seoul.subway_station_master": {
+        "last_verified": null,
+        "status": "active"
+      },
+      "seoul.subway_stations_by_line": {
+        "last_verified": null,
+        "status": "active"
       }
     }
   },
@@ -129,7 +137,7 @@
     "활용신청 대기": 94,
     "스키마만": 36,
     "폐기": 1,
-    "진행 중": 1,
+    "진행 중": 3,
     "예정": 1
   },
   "family_pass_rate": {
@@ -259,14 +267,15 @@
       "fixture_pass_rate": 100.0
     },
     "seoul": {
-      "total": 7,
+      "total": 9,
       "live_passing": 0,
       "fixture_passing": 7,
       "levels": {
-        "fixture_verified": 7
+        "fixture_verified": 7,
+        "in_progress": 2
       },
       "pass_rate": 0.0,
-      "fixture_pass_rate": 100.0
+      "fixture_pass_rate": 77.8
     },
     "sgis": {
       "total": 3,
