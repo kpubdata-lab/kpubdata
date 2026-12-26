@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-26
+
 ### Added
 
 - `API_SPEC.md` now defines the serialization schema (`DatasetRef.to_dict()`, `ValidationReport.to_dict()`, `request_parameters` order and keys, status meanings), the export surface of `Dataset`, `ValidationReport`, `ResponseCache`, `SpecDefinition` and `find_spec()`, and the deprecation policy (#841).
