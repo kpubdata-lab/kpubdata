@@ -70,14 +70,8 @@ jobs:
               ;;
           esac
 
-          # 이 head 에 대해 이미 요청했는지 확인한다. 재실행이나 경합으로 두 번
-          # 요청하면 Codex 가 같은 커밋을 두 번 리뷰한다.
           marker="<!-- codex-rereview:${HEAD_SHA} -->"
-          if gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[].body' \
-              | grep -qF "$marker"; then
-            echo "already requested a re-review for $HEAD_SHA"
-            exit 0
-          fi
+          export marker
 
           # Recheck the live PR and linked SDK issues immediately before commenting.
           # Never execute a PR checkout here. An incomplete lookup leaves the PR alone.
@@ -90,18 +84,30 @@ jobs:
               raw = subprocess.check_output(["gh", *args], stderr=subprocess.DEVNULL)
               return json.loads(raw)
 
-          def check(record):
-              text = " ".join([record["title"], record["body"] or "",
-                               *(label["name"] for label in record["labels"])])
+          def check_text(text):
               normalized = " ".join(text.casefold().split())
               if re.search(r"good first issue|beginner|newcomer|초급자|입문자|첫 기여 전용", normalized):
                   sys.exit(1)
+
+          def check(record, ref):
+              check_text(" ".join([record["title"], record["body"] or "",
+                                   *(label["name"] for label in record["labels"])]))
+              pages = read("api", f"repos/{repo}/issues/{ref}/comments?per_page=100",
+                           "--paginate", "--slurp")
+              if not pages:
+                  sys.exit(1)
+              for page in pages:
+                  for comment in page:
+                      body = comment["body"]
+                      check_text(body)
+                      if ref == number and os.environ["marker"] in body:
+                          sys.exit(1)
 
           pr = read("pr", "view", number, "--repo", repo, "--json",
                     "title,body,labels,headRefOid,headRefName,closingIssuesReferences")
           if pr["headRefOid"] != os.environ["HEAD_SHA"]:
               sys.exit(1)
-          check(pr)
+          check(pr, number)
           refs = {str(issue["number"]) for issue in pr["closingIssuesReferences"]}
           context = " ".join([pr["title"], pr["body"] or "", pr["headRefName"]])
           refs.update(re.findall(r"(?:#|/issues/|issue-)([1-9][0-9]*)", context))
@@ -109,7 +115,7 @@ jobs:
           if len(refs) > 12:
               sys.exit(1)
           for ref in refs:
-              check(read("api", f"repos/{repo}/issues/{ref}"))
+              check(read("api", f"repos/{repo}/issues/{ref}"), ref)
           PYTHON
 
           printf '%s\n\n@codex review\n\nThe last review covered `%s`; head is now `%s`.\n' \
