@@ -1,44 +1,31 @@
 # KPubData SDK
 
-**Python SDK for Korean Public Data**
+한국 공공데이터를 Python으로 검색하고 조회합니다.
+기관별 인증, 응답 형식과 페이지 처리는 SDK가 담당합니다.
 
-KPubData SDK는 한국 공공데이터(data.go.kr 등)의 파편화된 API를 하나의 일관된 인터페이스로 통합하는 독립 Python SDK입니다. `kpubdata` 패키지만으로 설치하고 사용할 수 있으며, 데이터 게시·배포와 파이프라인 운영은 제공 범위에 포함하지 않습니다.
+## 아파트 거래 자료를 CSV로 만들기
 
-## 특징
+[서울 아파트 거래 데이터](https://huggingface.co/datasets/kpubdata/seoul-apartment-trades)를 보다가 다른 지역이나 기간이 궁금해졌다면
+[종로구 실습](quickstart.md)으로 시작하세요.
 
-- 🏛️ **다기관 통합** — 공공데이터포털, 한국은행, 통계청, 서울시 등 다수 기관 지원 (상세: [SUPPORTED_DATA.md](https://github.com/kpubdata-lab/kpubdata/blob/main/SUPPORTED_DATA.md))
-- 🔌 **방언(Dialect) 아키텍처** — 핵심은 작고 안정적으로, 기관별 차이는 어댑터가 처리
-- 🐍 **파이썬다운 API** — `snake_case`, 타입 힌트, 직관적 메서드명
-- 🚪 **원본(Raw) 비상구** — 표준화된 접근과 원본 API 직접 호출을 모두 지원
-- 📊 **pandas 통합** — 조회 결과를 DataFrame으로 즉시 변환
+1. **키 없이 실습하기**  저장된 2024년 1월 신고 내역을 읽고, 해제 표시를 포함한 CSV를 저장합니다.
+2. **내 지역 조회하기**  해당 API의 활용신청을 승인받고 내 컴퓨터에서 지역과 월을 바꿉니다.
+3. **결과 확인하기**  저장한 행 수와 기관의 전체 건수를 비교합니다.
 
-## 설치
+## 설치해서 다른 데이터 찾기
+
+Python 3.11 이상에서 다음 명령으로 카탈로그를 검색할 수 있습니다.
 
 ```bash
 pip install kpubdata
+kpubdata datasets list --search 아파트
 ```
 
-## 빠른 예제
+- [데이터셋별 검증 상태](status.md) · [CLI](cli.md) · [API 키 설정](environment-variables.md)
+- [예제 모음](dataset-examples.md) · [데이터셋 검색](cookbook/discovery.md)
 
-```python
-from kpubdata import Client
+## 함께 개발하기
 
-client = Client.from_env()
+직접 기여하거나 자신의 AI 도구를 활용해도 됩니다. 초급자 과제는 사람이 맡습니다.
 
-# 데이터셋 탐색
-for ds in client.datasets.search("예보"):
-    print(ds.id, ds.name)
-
-# 데이터 조회
-ds = client.dataset("datago.village_fcst")
-result = ds.list(base_date="20250401", base_time="0500", nx="55", ny="127")
-
-for item in result.items:
-    print(item)
-```
-
-## 다음 단계
-
-- [빠른 시작 가이드](quickstart.md) — 설치부터 첫 조회까지
-- [CLI 사용법](cli.md) — 터미널에서 바로 사용하기
-- [예제 모음(Cookbook)](cookbook/getting-started.md) — 실전 예제 모음
+[첫 기여 찾기](https://github.com/kpubdata-lab/kpubdata/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [기여 절차](contributing.md) · [기여 연습](tutorial-ai-agent-workflow.md)
