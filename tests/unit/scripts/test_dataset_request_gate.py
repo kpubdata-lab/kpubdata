@@ -62,6 +62,11 @@ def test_a_maintainers_request_passes_with_its_dataset_and_agent() -> None:
         ({"labels": ["dataset-request", "difficulty:beginner"]}, _TEXT),
         ({"title": "초급자 전용"}, _TEXT),
         ({"body": "초급자용"}, _TEXT),
+        ({"body": "초급자 과제"}, _TEXT),
+        ({"title": "초급자만 참여"}, _TEXT),
+        ({"body": "Reserved for newcomers"}, _TEXT),
+        ({"body": "Beginners only"}, _TEXT),
+        ({"title": "입문자 전용"}, _TEXT),
         ({}, "good first issue " + _TEXT),
     ],
 )

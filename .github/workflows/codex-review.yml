@@ -16,6 +16,7 @@ on:
     types: [synchronize]
 
 permissions:
+  issues: read
   pull-requests: write
 
 concurrency:
@@ -77,6 +78,39 @@ jobs:
             echo "already requested a re-review for $HEAD_SHA"
             exit 0
           fi
+
+          # Recheck the live PR and linked SDK issues immediately before commenting.
+          # Never execute a PR checkout here. An incomplete lookup leaves the PR alone.
+          python3 - <<'PYTHON' || { echo "Skipping automated review request"; exit 0; }
+          import json, os, re, subprocess, sys
+
+          repo, number = os.environ["REPO"], os.environ["PR"]
+
+          def read(*args):
+              raw = subprocess.check_output(["gh", *args], stderr=subprocess.DEVNULL)
+              return json.loads(raw)
+
+          def check(record):
+              text = " ".join([record["title"], record["body"] or "",
+                               *(label["name"] for label in record["labels"])])
+              normalized = " ".join(text.casefold().split())
+              if re.search(r"good first issue|beginner|newcomer|초급자|입문자|첫 기여 전용", normalized):
+                  sys.exit(1)
+
+          pr = read("pr", "view", number, "--repo", repo, "--json",
+                    "title,body,labels,headRefOid,headRefName,closingIssuesReferences")
+          if pr["headRefOid"] != os.environ["HEAD_SHA"]:
+              sys.exit(1)
+          check(pr)
+          refs = {str(issue["number"]) for issue in pr["closingIssuesReferences"]}
+          context = " ".join([pr["title"], pr["body"] or "", pr["headRefName"]])
+          refs.update(re.findall(r"(?:#|/issues/|issue-)([1-9][0-9]*)", context))
+          # Bound lookups in case an edited description references many issues.
+          if len(refs) > 12:
+              sys.exit(1)
+          for ref in refs:
+              check(read("api", f"repos/{repo}/issues/{ref}"))
+          PYTHON
 
           printf '%s\n\n@codex review\n\nThe last review covered `%s`; head is now `%s`.\n' \
             "$marker" "$reviewed" "${HEAD_SHA:0:10}" \

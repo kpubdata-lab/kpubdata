@@ -11,6 +11,26 @@ KPubData SDK는 그 차이를 어댑터가 흡수해, 하나의 Python 인터페
 합니다. **사용자의 공식 API 키를 그대로 쓰는 SDK 구조**이므로 데이터를 소유하거나
 재배포하지 않습니다.
 
+## 빠른 시작
+
+**[종로구 아파트 실거래 실습](docs/quickstart.md)** · [첫 기여 찾기](https://github.com/kpubdata-lab/kpubdata/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) · [기여 가이드](CONTRIBUTING.md)
+
+[Hugging Face 서울 아파트 자료](https://huggingface.co/datasets/kpubdata/seoul-apartment-trades)를 보셨나요?
+여기서는 2024년 1월 종로구의 저장된 응답을 읽고 CSV로 만듭니다.
+Git, Python 3.11 이상, [uv](https://docs.astral.sh/uv/)를 준비하세요.
+설치에는 인터넷이 필요하고, 샘플은 API 키나 기관 연결 없이 실행됩니다.
+
+```bash
+git clone --depth 1 https://github.com/kpubdata-lab/kpubdata.git
+cd kpubdata
+uv run --frozen python examples/quickstart_apt_trade.py --csv sample.csv
+```
+
+신고 내역 20건 중 5건을 화면에 표시합니다. 전체 20건에는 계약 해제 표시 1건이 포함됩니다.
+CSV에는 새 파일명을 사용하세요. 내 지역과 월은 [본인 키로 조회하기](docs/quickstart.md)에서 바꿀 수 있습니다.
+
+[직접 기여하거나 개인 AI 도구와 함께 참여할 수 있습니다.](docs/governance/HUMAN_AGENT_COLLABORATION.md) 초급자 과제는 사람이 전담합니다.
+
 <!-- BEGIN: datasets -->
 
 - **spec 기반 데이터셋** 25종 — `make verify` 4단계 기계 검증 통과 (24종은 실API 검증 날짜까지 기록)
@@ -41,19 +61,7 @@ KPubData SDK는 그 차이를 어댑터가 흡수해, 하나의 Python 인터페
 pip install kpubdata
 ```
 
-## 빠른 시작
-
-```python
-from kpubdata import Client
-
-client = Client()  # KPUBDATA_DATAGO_API_KEY 를 읽는다
-batch = client.dataset("datago.apt_trade").list(LAWD_CD="11110", DEAL_YMD="202501")
-print(batch.items[0])
-```
-
-API 키 발급과 환경 변수 설정은 [빠른 시작](docs/quickstart.md), 실제로 사용하는
-변수 이름과 우선순위는 [환경변수 안내](docs/environment-variables.md), 기관별 절차는
-[제공기관 문서](docs/providers/)를 참고하세요.
+위 명령은 SDK 패키지를 설치합니다. 샘플 파일은 위의 저장소 실습에 포함됩니다.
 
 ## 지원 범위
 

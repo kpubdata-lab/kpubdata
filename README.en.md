@@ -11,6 +11,27 @@ and paginates its own way. KPubData SDK absorbs those differences in adapters so
 Python interface reaches all of them. It is **an SDK that uses your own official API
 key**, so it neither holds nor redistributes the data.
 
+## 빠른 시작
+
+**[Try the Seoul apartment sample](docs/quickstart.md)** · [Find a first issue](https://github.com/kpubdata-lab/kpubdata/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) · [Contribution guide](CONTRIBUTING.md)
+
+Coming from the [Hugging Face dataset](https://huggingface.co/datasets/kpubdata/seoul-apartment-trades)?
+Read a recorded response for Jongno, January 2024. This example uses the SDK and sample
+in the source checkout. You need Git, Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Installation uses the internet. The example needs no API key or provider connection.
+
+```bash
+git clone --depth 1 https://github.com/kpubdata-lab/kpubdata.git
+cd kpubdata
+uv run --frozen python examples/quickstart_apt_trade.py --csv sample.csv
+```
+
+Expect a preview of 5 of 20 reports, including one cancelled report in the full file.
+Use a new filename. For another district or month, follow the
+[local CSV guide](docs/quickstart.md) with your own approved API key.
+
+[Human contributions with or without AI are welcome.](docs/governance/HUMAN_AGENT_COLLABORATION.md) People lead all newcomer tasks.
+
 <!-- BEGIN: datasets -->
 
 - **Spec-based datasets**: 25 — all four `make verify` stages pass (24 record a live-API verification date)
@@ -43,21 +64,7 @@ key**, so it neither holds nor redistributes the data.
 pip install kpubdata
 ```
 
-## 빠른 시작
-
-```python
-from kpubdata import Client
-
-client = Client()  # reads KPUBDATA_DATAGO_API_KEY
-batch = client.dataset("datago.apt_trade").list(LAWD_CD="11110", DEAL_YMD="202501")
-print(batch.items[0])
-```
-
-Issuing an API key and setting the environment variables is covered in
-[quickstart](docs/quickstart.md); per-provider procedure is under
-[providers](docs/providers/). Those pages are in Korean, because the procedures are —
-the screens, the 활용신청 application and the 공공누리 licence terms are Korean, and
-translating their names loses what they refer to.
+The command above installs the SDK. For the sample files use the checkout shown at the top.
 
 ## 지원 범위
 
