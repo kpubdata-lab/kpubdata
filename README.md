@@ -29,7 +29,7 @@ uv run --frozen python examples/quickstart_apt_trade.py --csv sample.csv
 신고 내역 20건 중 5건을 화면에 표시합니다. 전체 20건에는 계약 해제 표시 1건이 포함됩니다.
 CSV에는 새 파일명을 사용하세요. 내 지역과 월은 [본인 키로 조회하기](docs/quickstart.md)에서 바꿀 수 있습니다.
 
-직접 기여하거나 개인 AI 도구와 함께 참여할 수 있습니다. 초급자 과제는 사람이 전담합니다.
+[직접 기여하거나 개인 AI 도구와 함께 참여할 수 있습니다.](docs/governance/HUMAN_AGENT_COLLABORATION.md) 초급자 과제는 사람이 전담합니다.
 
 <!-- BEGIN: datasets -->
 

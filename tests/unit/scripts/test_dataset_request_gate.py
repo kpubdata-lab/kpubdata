@@ -55,6 +55,28 @@ def test_a_maintainers_request_passes_with_its_dataset_and_agent() -> None:
     assert decision.agent == "dataset-builder"
 
 
+@pytest.mark.parametrize(
+    ("extra", "text"),
+    [
+        ({"labels": [{"name": "drift"}, {"name": "Good First Issue"}]}, _TEXT),
+        ({"labels": ["dataset-request", "difficulty:beginner"]}, _TEXT),
+        ({"title": "초급자 전용"}, _TEXT),
+        ({"body": "초급자용"}, _TEXT),
+        ({"body": "초급자 과제"}, _TEXT),
+        ({"title": "초급자만 참여"}, _TEXT),
+        ({"body": "Reserved for newcomers"}, _TEXT),
+        ({"body": "Beginners only"}, _TEXT),
+        ({"title": "입문자 전용"}, _TEXT),
+        ({}, "good first issue " + _TEXT),
+    ],
+)
+def test_newcomer_reservation_overrides_manual_dispatch(extra: dict[str, Any], text: str) -> None:
+    decision = _decide(issue={**_OPEN_REQUEST, **extra}, text=text)
+    assert not decision.allowed
+    assert not decision.agent and not decision.dataset
+    assert "reserved" in decision.reason
+
+
 def test_a_drift_issue_goes_to_the_drift_fixer() -> None:
     decision = _decide(issue={"state": "open", "labels": [{"name": "drift"}]})
 

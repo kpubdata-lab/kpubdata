@@ -30,7 +30,7 @@ Expect a preview of 5 of 20 reports, including one cancelled report in the full 
 Use a new filename. For another district or month, follow the
 [local CSV guide](docs/quickstart.md) with your own approved API key.
 
-Human contributions with or without AI are welcome. People lead all newcomer tasks.
+[Human contributions with or without AI are welcome.](docs/governance/HUMAN_AGENT_COLLABORATION.md) People lead all newcomer tasks.
 
 <!-- BEGIN: datasets -->
 

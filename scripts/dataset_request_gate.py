@@ -14,6 +14,7 @@ passes only when:
   ``GET /repos/{owner}/{repo}/collaborators/{user}/permission``;
 * the issue number is a plain positive integer, and the issue is an open issue, not a
   pull request, carrying ``dataset-request`` or ``drift``;
+* no visible newcomer reservation is present in the labels, title or body;
 * the issue text names one well-formed ``datago.<key>`` dataset id.
 
 The dataset id and the agent are decided here and handed to the self-hosted job as job
@@ -109,6 +110,13 @@ def decide(*, permission: str, issue_number: str, issue: Mapping[str, Any], text
     if issue.get("state") != "open":
         return Decision(False, f"issue #{issue_number} is not open")
     labels = _label_names(issue)
+    # Reject newcomer reservations even on a manually dispatched dataset request.
+    # A maintainer must also check discussion and linked work before dispatch.
+    markers = ("good first issue", "beginner", "newcomer", "초급자", "입문자", "첫 기여 전용")
+    reservation = " ".join([*labels, str(issue.get("title", "")), str(issue.get("body", "")), text])
+    normalized = " ".join(reservation.casefold().split())
+    if any(marker in normalized for marker in markers):
+        return Decision(False, "newcomer work is reserved for people")
     if not labels & set(REQUEST_LABELS):
         return Decision(False, f"issue #{issue_number} carries none of {', '.join(REQUEST_LABELS)}")
     dataset = extract_dataset(text)

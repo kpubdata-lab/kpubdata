@@ -8,9 +8,30 @@
 
 ## Purpose
 
-This repository is built for agent-driven development. It is a Python 3.11+
+This SDK welcomes direct contributions and human-directed AI assistance. It is a Python 3.11+
 framework, tested on Python 3.11–3.14, with a small, stable public API and one adapter per provider.
 
+## Before any issue or PR action
+
+Apply [POLICY §13.1](docs/governance/POLICY.md) and the
+[SDK collaboration guide](docs/governance/HUMAN_AGENT_COLLABORATION.md) before
+the general instructions below, including follow-up, triage and review.
+
+- **Leave newcomer work entirely to people after initial discovery and filing.**
+  Check for `good first issue`, `difficulty:beginner` or a written reservation
+  in the title, body or discussion. This covers linked PRs, branches and follow-ups.
+  Project-operated and autonomous agents must never claim, assign, edit, relabel,
+  comment, nudge, implement, request or perform reviews, approve, merge, close or
+  reopen this work. Ordinary CI may run. People may choose their own personal tools.
+- For other tasks, verify issue-specific authorization, the accountable operator
+  and permitted scope. Check assignees, claims, discussion and overlapping PRs
+  before starting and before acting again. A label or bulk request grants no
+  access. Leave others' work alone. If protection, ownership or permission is
+  unclear, stop without taking action.
+- Report material agent involvement, actual checks, human verification and gaps.
+  Keep credentials and private responses out of prompts and reports. Permission
+  to implement never implies permission to access secrets, authorize workflows,
+  merge, publish or release.
 
 ## Stabilization freeze status
 
@@ -142,10 +163,10 @@ Follow [POLICY sections 2, 6, 7 and 14](docs/governance/POLICY.md). One Issue re
 
 - **No Epics, Project board, mandatory type/size/status/review labels.** Do not add `epic:*` labels or create parent tracking issues.
 - Issue titles should describe the problem/goal clearly in English; Conventional Commits is **optional for Issue titles**, and no issue-title label synchronization is performed.
-- PR and squash commit titles **must** follow Conventional Commits and the existing `PR title` check. Put `Closes #N` in the PR body, not the title.
+- PR and squash commit titles **must** follow Conventional Commits and the existing `PR title` check. Link the issue in the PR body with `Refs #N`. Use `Closes #N` only when the acceptance criteria and required verification are complete.
 - Use `priority:*` only when it helps decide scheduling, with evidence for high and critical work. Do not create new labels as a bookkeeping substitute.
 - Preserve `CI gate`, `PR title`, all source-terms, provider-key/security, validation, release and compatibility safeguards; do not bypass required checks.
-- SDK-only owner decision (2026-11-16): `review:R3` and archived `R3 review` are not SDK merge requirements (POLICY 14.1). Record actual-head tests and independent risk-review evidence for substantive changes. Other repositories retain their own review controls.
+- Under POLICY 14.1, `review:R3` and archived `R3 review` are not SDK merge requirements. Record actual-head tests and independent risk-review evidence for substantive changes. Include any remaining gaps. Follow each repository's own controls.
 - Write review/verification terms meaning-first, with the code in parentheses (POLICY 0.1). `scripts/check_plain_codes.py` remains in CI.
 - Do not approve your own PR, promote critical priorities without evidence, approve secret access, publish or release without authorization, or silently declare a skipped/failed check passed.
 

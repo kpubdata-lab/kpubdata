@@ -95,8 +95,9 @@ nav:
       - "0006: 컬럼 메타 계약": adrs/0006-column-metadata-contract.md
       - "0007: 독립성 규칙": adrs/0007-independence-rules.md
   - 튜토리얼:
-      - AI 에이전트 워크플로우: tutorial-ai-agent-workflow.md
+      - 첫 기여 연습: tutorial-ai-agent-workflow.md
   - 기여:
+      - 사람과 AI 에이전트의 협업: governance/HUMAN_AGENT_COLLABORATION.md
       - 기여 가이드: contributing.md
       - 통합 호환성 기록: compatibility.md
       - 외부 기여자 월별 집계: contributor-metrics.md
