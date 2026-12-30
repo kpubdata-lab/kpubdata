@@ -109,6 +109,13 @@ def decide(*, permission: str, issue_number: str, issue: Mapping[str, Any], text
     if issue.get("state") != "open":
         return Decision(False, f"issue #{issue_number} is not open")
     labels = _label_names(issue)
+    # Reject newcomer reservations even on a manually dispatched dataset request.
+    # A maintainer must also check discussion and linked work before dispatch.
+    markers = ("good first issue", "difficulty:beginner", "초급자 전용", "초급자용")
+    reservation = " ".join([*labels, str(issue.get("title", "")), str(issue.get("body", "")), text])
+    normalized = " ".join(reservation.casefold().split())
+    if any(marker in normalized for marker in markers):
+        return Decision(False, "newcomer work is reserved for people")
     if not labels & set(REQUEST_LABELS):
         return Decision(False, f"issue #{issue_number} carries none of {', '.join(REQUEST_LABELS)}")
     dataset = extract_dataset(text)
