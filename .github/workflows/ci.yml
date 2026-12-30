@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+    # titles.yml handles edits. Metadata changes must not cancel a running CI gate.
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
@@ -203,8 +204,14 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+      # Both release branch prefixes match release.yml. Routine PRs keep the
+      # coverage interpreter, while every main push tests all supported versions.
+      matrix: &sdk-python
+        python-version: >-
+          ${{ fromJSON((github.event_name == 'push' ||
+          startsWith(github.head_ref, 'release/') ||
+          startsWith(github.head_ref, 'release-please--branches--main')) &&
+          '["3.11","3.12","3.13","3.14"]' || '["3.12"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -276,8 +283,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+      matrix: *sdk-python
     steps:
       # Extra-enabled jobs can hide undeclared imports. Keep this install clean
       # to catch mandatory pandas or typing_extensions imports before release.

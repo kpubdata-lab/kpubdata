@@ -336,6 +336,16 @@ PR 제목은 `docs: clarify the apartment data example`처럼 영어 Conventiona
 
 ## SDK merge verification
 
+Routine pull requests run the full test suite with coverage and a clean wheel
+install on Python 3.12. Pushes to `main` and release PRs from `release/` or
+`release-please--branches--main` prefixes run both checks on Python 3.11–3.14.
+Security checks keep their own schedule and version matrix.
+
+Opening, reopening or pushing to a PR targeting `main` starts CI. Editing the
+title or description runs the title check without restarting CI. Labels do
+not trigger CI. If you retarget a PR to `main`, reopen it or push a new commit
+and verify the checks against the new base before merging.
+
 [POLICY §14.1](docs/governance/POLICY.md) retains the required `CI gate` and
 `PR title` checks. The SDK does not require a separate human approval for
 `review:R3`. Record tests on the latest commit, independent risk-review evidence

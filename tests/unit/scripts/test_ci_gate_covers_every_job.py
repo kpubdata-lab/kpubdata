@@ -46,6 +46,35 @@ def test_the_gate_needs_every_job_that_gives_a_verdict() -> None:
     assert _jobs_the_gate_misses(_jobs(WORKFLOWS / "ci.yml")) == set()
 
 
+def test_metadata_edits_do_not_restart_ci_but_still_check_titles() -> None:
+    # BaseLoader keeps the workflow key "on" as a string.
+    ci = yaml.load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    titles = yaml.load(
+        (WORKFLOWS / "titles.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader
+    )
+    assert ci["on"]["push"] == {"branches": ["main"]}
+    pr = ci["on"]["pull_request"]
+    assert pr["branches"] == ["main"]
+    assert set(pr["types"]) == {"opened", "reopened", "synchronize"}
+    assert set(titles["on"]["pull_request"]["types"]) == {*pr["types"], "edited"}
+
+
+def test_tests_and_clean_installs_share_the_release_matrix() -> None:
+    jobs = _jobs(WORKFLOWS / "ci.yml")
+    matrix = jobs["test"]["strategy"]["matrix"]
+    assert matrix == jobs["base-install"]["strategy"]["matrix"]
+    # Pin the selection rule without adding a workflow interpreter to the SDK.
+    expected = """${{ fromJSON((github.event_name == 'push' ||
+        startsWith(github.head_ref, 'release/') ||
+        startsWith(github.head_ref, 'release-please--branches--main')) &&
+        '["3.11","3.12","3.13","3.14"]' || '["3.12"]') }}"""
+    assert matrix["python-version"].split() == expected.split()
+    assert any(
+        step.get("if") == "matrix.python-version == '3.12'" and "--cov" in step.get("run", "")
+        for step in jobs["test"]["steps"]
+    )
+
+
 def test_a_job_the_gate_does_not_need_is_reported() -> None:
     """Negative: a new job left out of ``needs`` is found."""
     jobs = copy.deepcopy(_jobs(WORKFLOWS / "ci.yml"))
